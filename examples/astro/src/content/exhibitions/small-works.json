@@ -1,0 +1,15 @@
+{
+  "title": "Small Works — Concrete Room",
+  "intro": "The same collection in a smaller room with a concrete floor and darker walls.",
+  "room": { "width": 7, "depth": 9, "height": 3.2, "wallColor": "#5d6366", "floor": "concrete" },
+  "hang": [
+    { "artwork": "grid-study", "wall": "north", "position": -1.6, "widthMeters": 0.45,
+      "frame": { "preset": "oak", "width": 0.035 }, "passepartout": { "width": 0.08 } },
+    { "artwork": "night-bloom", "wall": "north", "position": 0, "widthMeters": 0.5,
+      "frame": { "preset": "oak", "width": 0.035 }, "passepartout": { "width": 0.08 } },
+    { "artwork": "forest-line", "wall": "north", "position": 1.6, "widthMeters": 0.4,
+      "frame": { "preset": "oak", "width": 0.035 }, "passepartout": { "width": 0.08 } },
+    { "artwork": "harbor-at-dawn", "wall": "east", "position": 0, "widthMeters": 1.2,
+      "frame": { "preset": "black", "profile": "box", "width": 0.02, "depth": 0.05 } }
+  ]
+}

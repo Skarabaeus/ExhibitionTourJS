@@ -1,0 +1,19 @@
+{
+  "title": "Spring Exhibition — Frame Study",
+  "intro": "Six works, six ways to frame them. Walk the room with the arrow keys or swipe, click a picture for details.",
+  "room": { "width": 10, "depth": 14, "height": 3.6, "wallColor": "#f1eee8", "floor": "oak" },
+  "hang": [
+    { "artwork": "forest-line", "wall": "west", "position": -1.5,
+      "frame": { "preset": "walnut", "width": 0.06, "depth": 0.04 }, "passepartout": { "width": 0.08, "color": "#f3efe4" } },
+    { "artwork": "grid-study", "wall": "west", "position": 3,
+      "frame": { "preset": "black", "width": 0.02 },
+      "passepartout": { "width": { "top": 0.09, "right": 0.09, "bottom": 0.12, "left": 0.09 }, "color": "#fbfaf7" } },
+    { "artwork": "harbor-at-dawn", "wall": "north", "position": -2.2,
+      "frame": { "preset": "oak", "width": 0.04 }, "passepartout": { "width": 0.1, "color": "#f8f6f0", "bevel": true } },
+    { "artwork": "composition-in-ochre", "wall": "north", "position": 2.2, "height": 1.6,
+      "frame": { "preset": "white", "width": 0.025, "depth": 0.06 } },
+    { "artwork": "night-bloom", "wall": "east", "position": -3.5,
+      "frame": { "preset": "gold", "width": 0.09, "depth": 0.045 }, "passepartout": { "width": 0.06, "color": "#efe6d2" } },
+    { "artwork": "dunes", "wall": "east", "position": 1.2, "frame": { "preset": "none" } }
+  ]
+}

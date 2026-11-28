@@ -1,0 +1,50 @@
+{
+  "name": "exhibition-tour",
+  "version": "0.1.0",
+  "description": "3D gallery walk-through component built with Three.js",
+  "type": "module",
+  "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/types/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./standalone": "./dist/exhibition-tour.standalone.js",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "./dist/element.js",
+    "./dist/exhibition-tour.standalone.js",
+    "./src/element.ts"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && npm run build:lib && npm run build:standalone && npm run build:types",
+    "build:lib": "vite build -c vite.lib.config.ts",
+    "build:standalone": "vite build -c vite.lib.config.ts --mode standalone",
+    "build:types": "tsc -p tsconfig.build.json",
+    "build:demo": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "prepare": "npm run build"
+  },
+  "peerDependencies": {
+    "three": ">=0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

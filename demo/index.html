@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exhibition Tour — demo</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 14px/1.4 system-ui, sans-serif; }
+      #tour { position: fixed; inset: 0; }
+      .panel {
+        position: fixed; background: rgb(0 0 0 / 0.55); border-radius: 10px;
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      }
+      .label {
+        left: 16px; bottom: 16px; padding: 12px 16px; max-width: min(380px, calc(100vw - 32px));
+        transition: opacity 0.25s; pointer-events: none;
+      }
+      .label.hidden { opacity: 0; }
+      .label h2 { margin: 0; font-size: 16px; font-weight: 600; }
+      .label .meta { opacity: 0.75; margin-top: 2px; }
+      .label p { margin: 6px 0 0; opacity: 0.9; }
+      .controls {
+        right: 16px; bottom: 16px; display: flex; align-items: center; gap: 4px; padding: 6px;
+      }
+      .controls button {
+        all: unset; cursor: pointer; padding: 6px 10px; border-radius: 6px; color: #eee;
+        font: 500 14px/1 system-ui, sans-serif;
+      }
+      .controls button:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); }
+      .controls button:focus-visible { outline: 2px solid #9cf; }
+      .controls button:disabled { opacity: 0.35; cursor: default; }
+      .controls .count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; opacity: 0.85; }
+      .controls .sep { width: 1px; height: 18px; background: rgb(255 255 255 / 0.2); margin: 0 4px; }
+      .help { left: 16px; top: 16px; padding: 8px 12px; opacity: 0.8; font-size: 13px; pointer-events: none; }
+      .help kbd { font: inherit; padding: 0 4px; border: 1px solid #777; border-radius: 3px; }
+      .label .hint { margin-top: 8px; font-size: 12px; opacity: 0.6; }
+      body.lightbox-open .panel { visibility: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="tour"></div>
+
+    <div class="panel help" id="help"></div>
+
+    <div class="panel label hidden" id="label" aria-live="polite">
+      <h2 id="label-title"></h2>
+      <div class="meta" id="label-meta"></div>
+      <div class="hint">Click the picture or press Enter for details</div>
+    </div>
+
+    <div class="panel controls">
+      <button id="prev" aria-label="Previous artwork">←</button>
+      <span class="count" id="count">–</span>
+      <button id="next" aria-label="Next artwork">→</button>
+      <span class="sep"></span>
+      <button id="mode" aria-pressed="false">Free walk</button>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

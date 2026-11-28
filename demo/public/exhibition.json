@@ -1,0 +1,252 @@
+{
+  "title": "Spring Exhibition — Frame Study",
+  "room": {
+    "width": 10,
+    "depth": 14,
+    "height": 3.6,
+    "wallColor": "#f1eee8",
+    "floor": "oak"
+  },
+  "tour": [
+    "harbor-small",
+    "forest",
+    "grid",
+    "harbor",
+    "ochre",
+    "bloom",
+    "dunes"
+  ],
+  "artworks": [
+    {
+      "id": "harbor",
+      "src": "/art/harbor.svg",
+      "size": {
+        "w": 1
+      },
+      "wall": "north",
+      "position": -2.2,
+      "frame": {
+        "preset": "oak",
+        "width": 0.04
+      },
+      "passepartout": {
+        "width": 0.1,
+        "color": "#f8f6f0",
+        "bevel": true
+      },
+      "title": "Harbor at Dawn",
+      "artist": "A. Example",
+      "year": "2024",
+      "description": "Early light over a working harbor, painted on site over three mornings.\n\nThe white bevelled passepartout gives the warm sky room to breathe.",
+      "links": [
+        {
+          "label": "Artist website",
+          "href": "https://example.com"
+        },
+        {
+          "label": "Enquire about this work",
+          "href": "mailto:gallery@example.com?subject=Harbor%20at%20Dawn"
+        }
+      ],
+      "details": [
+        {
+          "label": "Medium",
+          "value": "Oil on linen"
+        },
+        {
+          "label": "Image size",
+          "value": "100 × 75 cm"
+        },
+        {
+          "label": "Framed",
+          "value": "Oak strip, museum glass"
+        }
+      ]
+    },
+    {
+      "id": "ochre",
+      "src": "/art/ochre.svg",
+      "size": {
+        "w": 0.9
+      },
+      "wall": "north",
+      "position": 2.2,
+      "height": 1.6,
+      "frame": {
+        "preset": "white",
+        "width": 0.025,
+        "depth": 0.06
+      },
+      "title": "Composition in Ochre",
+      "artist": "B. Example",
+      "year": "2023",
+      "description": "Deep white box frame without passepartout.",
+      "details": [
+        {
+          "label": "Medium",
+          "value": "Acrylic on canvas"
+        },
+        {
+          "label": "Size",
+          "value": "90 × 112 cm"
+        }
+      ],
+      "links": [
+        {
+          "label": "Exhibition catalogue",
+          "href": "https://example.com/catalogue"
+        }
+      ]
+    },
+    {
+      "id": "bloom",
+      "src": "/art/bloom.svg",
+      "size": {
+        "w": 0.7
+      },
+      "wall": "east",
+      "position": -3.5,
+      "frame": {
+        "preset": "gold",
+        "width": 0.09,
+        "depth": 0.045
+      },
+      "passepartout": {
+        "width": 0.06,
+        "color": "#efe6d2"
+      },
+      "title": "Night Bloom",
+      "artist": "C. Example",
+      "year": "2022",
+      "details": [
+        {
+          "label": "Medium",
+          "value": "Ink and gouache"
+        },
+        {
+          "label": "Edition",
+          "value": "Unique"
+        }
+      ],
+      "descriptionHtml": "<p>Gilded classic moulding with a cream passepartout.</p><p>Read the <a href=\"https://example.com/essay\" target=\"_blank\" rel=\"noopener\">curator&rsquo;s essay</a>.</p>"
+    },
+    {
+      "id": "dunes",
+      "src": "/art/dunes.svg",
+      "size": {
+        "w": 1.6
+      },
+      "wall": "east",
+      "position": 1.2,
+      "frame": {
+        "preset": "none"
+      },
+      "title": "Dunes",
+      "artist": "D. Example",
+      "year": "2025",
+      "description": "Unframed, mounted on a panel.",
+      "details": [
+        {
+          "label": "Medium",
+          "value": "Pigment print on aluminium"
+        },
+        {
+          "label": "Size",
+          "value": "160 × 89 cm"
+        },
+        {
+          "label": "Price",
+          "value": "on request"
+        }
+      ]
+    },
+    {
+      "id": "grid",
+      "src": "/art/grid.svg",
+      "size": {
+        "w": 0.55
+      },
+      "wall": "west",
+      "position": 3.5,
+      "frame": {
+        "preset": "black",
+        "width": 0.02
+      },
+      "passepartout": {
+        "width": {
+          "top": 0.09,
+          "right": 0.09,
+          "bottom": 0.12,
+          "left": 0.09
+        },
+        "color": "#fbfaf7"
+      },
+      "title": "Grid Study",
+      "artist": "E. Example",
+      "year": "2021",
+      "description": "Thin black frame, bottom-weighted passepartout.",
+      "details": [
+        {
+          "label": "Medium",
+          "value": "Screenprint"
+        },
+        {
+          "label": "Edition",
+          "value": "12 of 40"
+        }
+      ],
+      "links": [
+        {
+          "label": "Buy print",
+          "href": "https://example.com/shop/grid-study"
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "src": "/art/forest.svg",
+      "size": {
+        "w": 0.6
+      },
+      "wall": "west",
+      "position": -1,
+      "frame": {
+        "preset": "walnut",
+        "width": 0.06,
+        "depth": 0.04
+      },
+      "passepartout": {
+        "width": 0.08,
+        "color": "#f3efe4"
+      },
+      "title": "Forest Line",
+      "artist": "F. Example",
+      "year": "2020",
+      "description": "Walnut classic moulding.",
+      "details": [
+        {
+          "label": "Medium",
+          "value": "Watercolour"
+        }
+      ]
+    },
+    {
+      "id": "harbor-small",
+      "src": "/art/harbor.svg",
+      "size": {
+        "w": 0.45
+      },
+      "wall": "west",
+      "position": -4.2,
+      "frame": {
+        "preset": "oak",
+        "profile": "classic",
+        "width": 0.05
+      },
+      "title": "Harbor (study)",
+      "artist": "A. Example",
+      "year": "2023",
+      "description": "Oak with a classic profile, no passepartout."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+---
+/**
+ * <ExhibitionTour exhibition={entry} height="70vh" />
+ *
+ * Renders the <exhibition-tour> custom element with the exhibition data inlined
+ * (no extra request) and a server-rendered list of the works inside it. That
+ * list is what search engines and visitors without JavaScript/WebGL see; it is
+ * hidden once the 3D room is running.
+ */
+import { Image } from 'astro:assets';
+import { getEntries, type CollectionEntry } from 'astro:content';
+import { jsonForScript, toExhibition } from '../lib/toExhibition';
+
+interface Props {
+  exhibition: CollectionEntry<'exhibitions'>;
+  /** Any CSS length. Default 70vh. */
+  height?: string;
+  mode?: 'guided' | 'free';
+  controls?: 'full' | 'minimal' | 'none';
+  /** 'focus' (default) lets the page scroll past an embedded tour. */
+  wheel?: 'focus' | 'always' | 'never';
+  /** 'eager' for tours at the top of the page. */
+  loading?: 'lazy' | 'eager';
+  class?: string;
+}
+
+const { exhibition, height = '70vh', mode, controls, wheel, loading, class: className } = Astro.props;
+const data = await toExhibition(exhibition);
+const works = await getEntries(exhibition.data.hang.map((h) => h.artwork));
+---
+
+<exhibition-tour
+  class={className}
+  mode={mode}
+  controls={controls}
+  wheel={wheel}
+  loading={loading}
+  style={`--et-height: ${height}`}
+  aria-label={exhibition.data.title}
+>
+  <script is:inline type="application/json" set:html={jsonForScript(data)} />
+
+  <ul class="et-fallback">
+    {
+      works.map((w, i) => (
+        <li>
+          <figure>
+            <Image src={w.data.image} alt={w.data.alt ?? w.data.title} width={480} />
+            <figcaption>
+              <strong>{w.data.title}</strong>
+              {w.data.artist && <span>{w.data.artist}{w.data.year && `, ${w.data.year}`}</span>}
+              {data.artworks[i].descriptionHtml && <div set:html={data.artworks[i].descriptionHtml} />}
+            </figcaption>
+          </figure>
+        </li>
+      ))
+    }
+  </ul>
+</exhibition-tour>
+
+<script>
+  import 'exhibition-tour/element';
+</script>
+
+<style>
+  exhibition-tour {
+    display: block;
+    height: var(--et-height);
+    background: #151515;
+  }
+  /* Before the element upgrades (or without WebGL) show the list nicely. */
+  .et-fallback {
+    list-style: none;
+    margin: 0;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+    height: 100%;
+    overflow: auto;
+    box-sizing: border-box;
+    color: #eee;
+  }
+  .et-fallback figure { margin: 0; }
+  .et-fallback img { width: 100%; height: auto; display: block; }
+  .et-fallback figcaption { padding-top: 8px; font-size: 14px; display: grid; gap: 2px; }
+  .et-fallback figcaption span { opacity: 0.7; }
+</style>

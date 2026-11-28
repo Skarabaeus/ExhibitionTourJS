@@ -1,0 +1,33 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ExhibitionTour from '../../components/ExhibitionTour.astro';
+
+export const getStaticPaths = (async () => {
+  const exhibitions = await getCollection('exhibitions');
+  return exhibitions.map((exhibition) => ({ params: { id: exhibition.id }, props: { exhibition } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  exhibition: CollectionEntry<'exhibitions'>;
+}
+const { exhibition } = Astro.props;
+---
+
+<Base title={exhibition.data.title}>
+  <header>
+    <a href="/">← All exhibitions</a>
+    <h1>{exhibition.data.title}</h1>
+  </header>
+  <!-- Full-viewport tour: wheel always walks. -->
+  <ExhibitionTour exhibition={exhibition} height="calc(100dvh - 56px)" wheel="always" loading="eager" />
+</Base>
+
+<style>
+  header {
+    height: 56px; box-sizing: border-box; padding: 0 20px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; }
+</style>

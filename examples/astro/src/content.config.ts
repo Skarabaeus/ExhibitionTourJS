@@ -1,0 +1,74 @@
+import { defineCollection, reference } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+/**
+ * Two collections:
+ *  - artworks:    one Markdown file per work. Frontmatter = facts, body = description.
+ *  - exhibitions: a room plus a hanging list. Where and how a work hangs
+ *                 (wall, frame, passepartout) belongs to the exhibition, so the
+ *                 same work can hang differently in another show.
+ */
+
+const artworks = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/artworks' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      artist: z.string().optional(),
+      year: z.string().optional(),
+      image: image(),
+      /** Image width on the wall in meters (height follows the aspect ratio). */
+      widthMeters: z.number().positive(),
+      alt: z.string().optional(),
+      details: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+      links: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
+    }),
+});
+
+const frame = z.object({
+  preset: z.enum(['oak', 'walnut', 'black', 'gold', 'white', 'none']).default('oak'),
+  profile: z.enum(['flat', 'classic', 'box']).optional(),
+  width: z.number().positive().optional(),
+  depth: z.number().positive().optional(),
+});
+
+const sides = z.object({ top: z.number(), right: z.number(), bottom: z.number(), left: z.number() });
+
+const passepartout = z.object({
+  width: z.union([z.number().positive(), sides]).optional(),
+  color: z.string().optional(),
+  bevel: z.boolean().optional(),
+});
+
+const exhibitions = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/exhibitions' }),
+  schema: z.object({
+    title: z.string(),
+    intro: z.string().optional(),
+    room: z
+      .object({
+        width: z.number().positive().optional(),
+        depth: z.number().positive().optional(),
+        height: z.number().positive().optional(),
+        wallColor: z.string().optional(),
+        floor: z.enum(['oak', 'concrete']).optional(),
+      })
+      .default({}),
+    /** Hanging order = guided tour order. */
+    hang: z.array(
+      z.object({
+        artwork: reference('artworks'),
+        wall: z.enum(['north', 'south', 'east', 'west']),
+        position: z.number().default(0),
+        height: z.number().positive().optional(),
+        /** Overrides the artwork's widthMeters for this show. */
+        widthMeters: z.number().positive().optional(),
+        frame: frame.optional(),
+        passepartout: passepartout.optional(),
+      }),
+    ),
+  }),
+});
+
+export const collections = { artworks, exhibitions };

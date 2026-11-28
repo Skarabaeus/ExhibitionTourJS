@@ -1,0 +1,34 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import ExhibitionTour from '../components/ExhibitionTour.astro';
+
+const exhibitions = await getCollection('exhibitions');
+const featured = exhibitions.find((e) => e.id === 'frame-study') ?? exhibitions[0];
+---
+
+<Base title="Exhibitions">
+  <main class="wrap">
+    <h1>Exhibitions</h1>
+    <p>
+      An embedded tour, sitting between other page content. Scrolling the page works as usual; click
+      into the room to walk with the wheel, or use the arrows, keys or swipes.
+    </p>
+  </main>
+
+  <ExhibitionTour exhibition={featured} height="72vh" loading="eager" />
+
+  <section class="wrap">
+    <h2>All exhibitions</h2>
+    <ul>
+      {
+        exhibitions.map((e) => (
+          <li>
+            <a href={`/exhibitions/${e.id}/`}>{e.data.title}</a>
+            {e.data.intro && <p>{e.data.intro}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
