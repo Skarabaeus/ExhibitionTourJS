@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Room } from '../data/schema';
 import type { ArtworkObject } from './Artwork';
-import type { WallPlacement } from './Room';
+import type { RoomShape, WallPlacement } from './Room';
 
 export interface LightingOptions {
   /** Max number of spotlights that cast shadows (each costs a shadow map render). */
@@ -14,7 +14,7 @@ export const DEFAULT_LIGHTING: LightingOptions = {
   spotIntensity: 28,
 };
 
-export function buildAmbient(room: Room): THREE.Group {
+export function buildAmbient(room: Room, shape: RoomShape): THREE.Group {
   const group = new THREE.Group();
   group.name = 'ambient-lights';
   const hemi = new THREE.HemisphereLight('#fffaf0', '#8a7560', 1.1);
@@ -22,14 +22,10 @@ export function buildAmbient(room: Room): THREE.Group {
   group.add(hemi);
 
   // Soft wash from the ceiling so the walls aren't flat between spotlights.
-  const cols = Math.max(1, Math.round(room.width / 5));
-  const rows = Math.max(1, Math.round(room.depth / 5));
-  for (let i = 0; i < cols; i++) {
-    for (let j = 0; j < rows; j++) {
-      const p = new THREE.PointLight('#fff4e5', 6, 0, 2);
-      p.position.set(((i + 0.5) / cols - 0.5) * room.width, room.height - 0.3, ((j + 0.5) / rows - 0.5) * room.depth);
-      group.add(p);
-    }
+  for (const [x, z] of shape.ambientLightPositions()) {
+    const p = new THREE.PointLight('#fff4e5', 6, 0, 2);
+    p.position.set(x, room.height - 0.3, z);
+    group.add(p);
   }
   return group;
 }

@@ -61,7 +61,7 @@ cd examples/astro && npm install && npm run dev
     "src": "/art/harbor.jpg",                  // wall texture (≤ 2048 px recommended)
     "fullSrc": "/art/harbor@4k.jpg",           // optional, for the lightbox
     "size": { "w": 1.0 },                      // meters; h follows the aspect ratio
-    "wall": "north",                           // north | south | east | west
+    "wall": "north",                           // north | south | east | west (+ inner-* in an L room)
     "position": -2.2,                          // meters from the wall center, + = right when facing it
     "height": 1.55,                            // center height in meters
     "frame": { "preset": "oak", "profile": "flat", "width": 0.04, "depth": 0.03 },
@@ -74,6 +74,16 @@ cd examples/astro && npm install && npm run dev
   }]
 }
 ```
+
+### Room shapes
+
+`room.shape` is `"rect"` (default) or `"L"`. An L is the `width` × `depth` box with a `notch` cut out of one corner (defaults: half the width and depth, `"ne"`):
+
+```jsonc
+"room": { "shape": "L", "width": 12, "depth": 12, "notch": { "width": 5, "depth": 6, "corner": "ne" } }
+```
+
+Its walls are `north`, `south`, `east`, `west` (the two beside the notch are shorter, `position` is still measured from their own center) plus the two walls around the notch, named after its corner: a `"ne"` notch gives `inner-north` and `inner-east`, a `"sw"` notch `inner-south` and `inner-west`. Each arm must be at least 2 m wide. The demo shows one at `/?room=l`.
 
 Frame presets: `oak`, `walnut`, `black`, `white`, `gold`, `none`. Profiles: `flat`, `classic`, `box`. A passepartout `width` can be one number or `{ top, right, bottom, left }`.
 

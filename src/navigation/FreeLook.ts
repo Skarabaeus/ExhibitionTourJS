@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { yawPitchFromCamera, type RoomBounds } from './pose';
+import { yawPitchFromCamera } from './pose';
 
 export interface FreeLookOptions {
   eyeHeight: number;
   speed: number; // m/s
   lookSensitivity: number; // radians per pixel
-  bounds: RoomBounds;
+  /** Keeps the camera on the walkable floor (mutates xz in place). */
+  constrain: (p: THREE.Vector3) => void;
   /** Whether wheel events should be used (otherwise the page scrolls). */
   wheelAllowed: () => boolean;
 }
@@ -80,9 +81,7 @@ export class FreeLook {
     const len = Math.hypot(moveF, moveR) || 1;
     p.addScaledVector(this.forward, (moveF / len) * this.opts.speed * dt + wheel);
     p.addScaledVector(this.right, (moveR / len) * this.opts.speed * dt);
-    const b = this.opts.bounds;
-    p.x = THREE.MathUtils.clamp(p.x, b.minX, b.maxX);
-    p.z = THREE.MathUtils.clamp(p.z, b.minZ, b.maxZ);
+    this.opts.constrain(p);
     return true;
   }
 

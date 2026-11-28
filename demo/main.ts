@@ -52,7 +52,9 @@ modeBtn.addEventListener('click', () => tour.setMode(tour.mode === 'free' ? 'gui
 
 $('help').innerHTML = HELP[tour.mode];
 
-const data: ExhibitionInput = await fetch('/exhibition.json').then((r) => r.json());
+// ?room=l loads the L-shaped room.
+const file = new URLSearchParams(location.search).get('room') === 'l' ? '/exhibition-l.json' : '/exhibition.json';
+const data: ExhibitionInput = await fetch(file).then((r) => r.json());
 await tour.load(data);
 tour.renderer.domElement.focus({ preventScroll: true });
 
