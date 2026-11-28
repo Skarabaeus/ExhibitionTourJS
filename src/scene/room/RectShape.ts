@@ -50,6 +50,14 @@ export class RectShape implements RoomShape {
     return p;
   }
 
+  isClear(p: THREE.Vector3, margin: number) {
+    return Math.abs(p.x) <= this.room.width / 2 - margin && Math.abs(p.z) <= this.room.depth / 2 - margin;
+  }
+
+  route(): THREE.Vector3[] {
+    return []; // convex: every straight walk stays inside
+  }
+
   freeDistance(from: THREE.Vector3, dir: THREE.Vector3) {
     const hw = this.room.width / 2;
     const hd = this.room.depth / 2;

@@ -40,6 +40,13 @@ export interface RoomShape {
   place(wall: string, offset: number, height: number): WallPlacement;
   /** Moves `p` (in place, xz only) onto the walkable floor, at least `margin` from any wall. */
   constrain(p: THREE.Vector3, margin: number): THREE.Vector3;
+  /** Whether `p` (xz) is on the floor and at least `margin` from every wall. */
+  isClear(p: THREE.Vector3, margin: number): boolean;
+  /**
+   * Corners to pass on the way from `from` to `to` so the walk keeps `margin`
+   * from the walls. Empty when the straight line is fine. Points are xz; y is 0.
+   */
+  route(from: THREE.Vector3, to: THREE.Vector3, margin: number): THREE.Vector3[];
   /** Distance from `from` along the horizontal direction `dir` to the nearest wall. */
   freeDistance(from: THREE.Vector3, dir: THREE.Vector3): number;
   entrance(): EntrancePose;

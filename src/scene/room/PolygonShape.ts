@@ -34,6 +34,8 @@ export class PolygonShape implements RoomShape {
   private readonly pts: THREE.Vector2[];
   private readonly edges: Edge[];
   private readonly byId = new Map<string, Edge>();
+  /** Inner corners as [vertex, unit bisector pointing into the room, 1 / sin(half angle)]. */
+  private readonly reflex: { v: THREE.Vector2; dir: THREE.Vector2; scale: number }[] = [];
 
   constructor(
     plan: FloorPlan,
@@ -84,6 +86,11 @@ export class PolygonShape implements RoomShape {
       const reflex = d1.dot(e0.normal) < -1e-9;
       e0.reflexB = reflex;
       e1.reflexA = reflex;
+      if (reflex) {
+        const dir = e0.normal.clone().add(e1.normal).normalize();
+        // Stepping `c / dir·n` along the bisector puts the point `c` from both walls.
+        this.reflex.push({ v: e0.b, dir, scale: 1 / Math.max(0.2, dir.dot(e0.normal)) });
+      }
     }
     for (const e of this.edges) this.byId.set(e.id, e);
   }
@@ -166,6 +173,63 @@ export class PolygonShape implements RoomShape {
     p.x = _p.x;
     p.z = _p.y;
     return p;
+  }
+
+  /** Distance from (x, z) to the nearest wall. */
+  private wallDistance(x: number, z: number) {
+    _p.set(x, z);
+    let best = Infinity;
+    for (const e of this.edges) best = Math.min(best, closestOnSegment(_p, e.a, e.b, _c).distanceTo(_p));
+    return best;
+  }
+
+  isClear(p: THREE.Vector3, margin: number) {
+    return this.contains(p.x, p.z) && this.wallDistance(p.x, p.z) >= margin;
+  }
+
+  private segmentClear(a: THREE.Vector2, b: THREE.Vector2, margin: number) {
+    const steps = Math.max(1, Math.ceil(a.distanceTo(b) / 0.1));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const x = a.x + (b.x - a.x) * t;
+      const z = a.y + (b.y - a.y) * t;
+      if (!this.contains(x, z) || this.wallDistance(x, z) < margin) return false;
+    }
+    return true;
+  }
+
+  route(from: THREE.Vector3, to: THREE.Vector3, margin: number): THREE.Vector3[] {
+    const a = new THREE.Vector2(from.x, from.z);
+    const b = new THREE.Vector2(to.x, to.z);
+    // The check is a little looser than the corner offset so the corner points themselves pass.
+    const check = margin * 0.6;
+    if (this.reflex.length === 0 || this.segmentClear(a, b, check)) return [];
+
+    // Shortest path over the visibility graph of start, goal and the stepped-in inner corners.
+    const nodes = [a, b, ...this.reflex.map((r) => r.v.clone().addScaledVector(r.dir, margin * r.scale))];
+    const n = nodes.length;
+    const dist = new Array<number>(n).fill(Infinity);
+    const prev = new Array<number>(n).fill(-1);
+    const done = new Array<boolean>(n).fill(false);
+    dist[0] = 0;
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && dist[i]! < Infinity && (u < 0 || dist[i]! < dist[u]!)) u = i;
+      if (u < 0 || u === 1) break;
+      done[u] = true;
+      for (let v = 0; v < n; v++) {
+        if (done[v] || v === u) continue;
+        const d = dist[u]! + nodes[u]!.distanceTo(nodes[v]!);
+        if (d < dist[v]! && this.segmentClear(nodes[u]!, nodes[v]!, check)) {
+          dist[v] = d;
+          prev[v] = u;
+        }
+      }
+    }
+    if (prev[1] === -1) return []; // no clear way round; let the caller walk straight
+    const path: THREE.Vector3[] = [];
+    for (let v = prev[1]!; v > 0; v = prev[v]!) path.unshift(new THREE.Vector3(nodes[v]!.x, 0, nodes[v]!.y));
+    return path;
   }
 
   freeDistance(from: THREE.Vector3, dir: THREE.Vector3) {

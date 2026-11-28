@@ -284,12 +284,13 @@ export class ExhibitionTour {
   }
 
   private setupNavigation(exhibition: Exhibition) {
+    const shape = this.room!.shape;
     this.guided?.dispose();
     this.free?.dispose();
     const canvas = this.renderer.domElement;
 
     const guided = new GuidedTour(this.camera, canvas, {
-      roomCenter: (this.room?.shape.center.clone() ?? new THREE.Vector3()).setY(EYE_HEIGHT),
+      space: shape,
       reducedMotion: this.reducedMotion,
       maxLookYaw: 1.1,
       maxLookPitch: 0.5,
@@ -309,7 +310,7 @@ export class ExhibitionTour {
       speed: 1.8,
       lookSensitivity: 0.004,
       wheelAllowed: this.wheelAllowed,
-      constrain: (p) => this.room?.shape.constrain(p, 0.6),
+      constrain: (p) => shape.constrain(p, 0.6),
     });
     free.onChange = () => (this.dirty = true);
 

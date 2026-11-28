@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { CameraTween } from './CameraTween';
+import { CameraTween, type WalkSpace } from './CameraTween';
 import type { Stop } from './pose';
 
 export interface GuidedTourOptions {
-  roomCenter: THREE.Vector3;
+  /** Room the walks between stops have to fit in. */
+  space: WalkSpace;
   reducedMotion: boolean;
   /** How far the visitor may look around at a stop (radians). */
   maxLookYaw: number;
@@ -43,7 +44,7 @@ export class GuidedTour {
     private readonly element: HTMLElement,
     private readonly opts: GuidedTourOptions,
   ) {
-    this.tween = new CameraTween(camera);
+    this.tween = new CameraTween(camera, opts.space);
     element.addEventListener('pointerdown', this.onPointerDown);
     element.addEventListener('pointermove', this.onPointerMove);
     element.addEventListener('pointerup', this.onPointerUp);
@@ -87,7 +88,7 @@ export class GuidedTour {
     this.yawOffset = this.pitchOffset = 0;
     const stop = this.stops[i];
     if (changed || opts.instant) this.onStopChange(i, stop);
-    this.tween.start(stop.pose, this.opts.roomCenter, {
+    this.tween.start(stop.pose, {
       instant: opts.instant || this.opts.reducedMotion,
       onDone: () => this.onArrive(i, stop),
     });
