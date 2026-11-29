@@ -22,13 +22,14 @@ No bundler? Use `dist/exhibition-tour.standalone.js` (Three.js included) in a `<
 | `controls` | `full` · `minimal` (no mode button) · `none`    | `full`   |
 | `lightbox` | `false` disables the built-in detail view       | on       |
 | `wheel`    | `focus` (only after clicking in) · `always` · `never` | `focus` |
+| `map`      | floor plan with your position: `true` · `collapsed` · `false` | `true` (collapsed on narrow screens) |
 | `loading`  | `lazy` (starts when scrolled near) · `eager`    | `lazy`   |
 
 Methods: `next()`, `prev()`, `goToArtwork(id)`, `openArtwork(id)`, `setMode(mode)`, and `.tour` for the full API.
 
 Events (bubbling): `ready`, `stop-change`, `stop-arrive`, `artwork-click`, `mode-change`, `lightbox-open`, `lightbox-close`.
 
-Styling: `--et-height`, `--et-background`, `--et-ui-bg`, `--et-ui-fg`, `--et-font`, `--et-focus`, `--et-lightbox-bg|fg|muted|line|accent|font|panel-width`, plus `::part(label)` and `::part(controls)`.
+Styling: `--et-height`, `--et-background`, `--et-ui-bg`, `--et-ui-fg`, `--et-font`, `--et-focus`, `--et-lightbox-bg|fg|muted|line|accent|font|panel-width`, `--et-map-bg|fg|floor|wall|art|accent|you`, plus `::part(label)`, `::part(controls)` and `::part(map)`.
 
 Any other light-DOM content (e.g. a server-rendered list of the works) stays hidden while the 3D room runs and is shown when WebGL isn't available. Without such content a thumbnail grid with the lightbox is generated.
 

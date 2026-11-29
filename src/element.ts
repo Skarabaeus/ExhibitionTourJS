@@ -79,6 +79,7 @@ function webglAvailable(): boolean {
  *   controls      "full" (default) | "minimal" | "none"
  *   lightbox      "false" to disable the built-in detail view
  *   wheel         "focus" (default) | "always" | "never"
+ *   map           "true" (default) | "collapsed" | "false"; starts collapsed on narrow screens
  *   loading       "lazy" (default, starts when scrolled near) | "eager"
  *
  * Any other light-DOM content (e.g. a server-rendered list of the works) is
@@ -88,8 +89,8 @@ function webglAvailable(): boolean {
  * mode-change, lightbox-open, lightbox-close, and `ready` once loaded.
  *
  * Styling: CSS custom properties (--et-height, --et-background, --et-ui-bg,
- * --et-ui-fg, --et-font, --et-focus, --et-lightbox-*), and ::part(label),
- * ::part(controls).
+ * --et-ui-fg, --et-font, --et-focus, --et-lightbox-*, --et-map-*), and
+ * ::part(label), ::part(controls), ::part(map).
  */
 export class ExhibitionTourElement extends HTMLElement {
   static observedAttributes = ['src', 'mode'];
@@ -260,10 +261,12 @@ export class ExhibitionTourElement extends HTMLElement {
       }
 
       const mode = this.getAttribute('mode') === 'free' ? 'free' : 'guided';
+      const map = this.getAttribute('map');
       const tour = new ExhibitionTour(this.stage, {
         mode,
         lightbox: this.getAttribute('lightbox') !== 'false',
         wheel: (this.getAttribute('wheel') as 'always' | 'focus' | 'never' | null) ?? 'focus',
+        map: map === 'false' ? false : { collapsed: map === 'collapsed' || matchMedia('(max-width: 560px)').matches },
       });
       this._tour = tour;
       this.applyTouchAction();

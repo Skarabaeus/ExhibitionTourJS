@@ -6,8 +6,9 @@ import { buildAmbient, buildSpotlight, DEFAULT_LIGHTING, type LightingOptions } 
 import { buildRoom, type RoomObject } from './scene/Room';
 import { FreeLook } from './navigation/FreeLook';
 import { GuidedTour } from './navigation/GuidedTour';
-import { computeStops, EYE_HEIGHT, type Stop } from './navigation/pose';
+import { computeStops, EYE_HEIGHT, yawPitchFromCamera, type Stop } from './navigation/pose';
 import { Lightbox } from './ui/Lightbox';
+import { Minimap, type MinimapArtwork } from './ui/Minimap';
 
 export type NavigationMode = 'guided' | 'free';
 
@@ -31,6 +32,18 @@ export interface ExhibitionTourOptions {
    * tour; 'never' disables it. Default: 'always'.
    */
   wheel?: 'always' | 'focus' | 'never';
+  /**
+   * Floor-plan overlay (top right) showing where the visitor is; click an
+   * artwork on it to walk there. Default: true.
+   */
+  map?: boolean | MapOptions;
+}
+
+export interface MapOptions {
+  /** Pixel size of the plan's longer side. Default 160. */
+  size?: number;
+  /** Start collapsed to just the header. Default false. */
+  collapsed?: boolean;
 }
 
 export interface LightboxDetail {
@@ -91,6 +104,7 @@ export class ExhibitionTour {
   private readonly lighting: LightingOptions;
   private readonly reducedMotion: boolean;
   private readonly lightbox: Lightbox | null;
+  private readonly map: Minimap | null;
   private readonly wheel: 'always' | 'focus' | 'never';
   private disposed = false;
 
@@ -152,6 +166,11 @@ export class ExhibitionTour {
             },
           });
 
+    const map = options.map ?? true;
+    this.map = map
+      ? new Minimap(container, { ...(map === true ? {} : map), onSelect: (id) => this.goToArtwork(id) })
+      : null;
+
     this.renderer.setAnimationLoop(this.tick);
   }
 
@@ -170,6 +189,7 @@ export class ExhibitionTour {
     this.content.add(room.group);
     this.content.add(buildAmbient(exhibition.room, room.shape));
 
+    const mapArtworks: MinimapArtwork[] = [];
     exhibition.artworks.forEach((data, i) => {
       const art = buildArtwork(data, textures[i]);
       const placement = room.shape.place(data.wall, data.position, data.height, art.outerW);
@@ -183,11 +203,21 @@ export class ExhibitionTour {
       art.group.rotation.y = placement.rotationY;
       this.content.add(art.group);
       this.artworks.push(art);
+      const right = { x: Math.cos(placement.rotationY), z: -Math.sin(placement.rotationY) };
+      const half = art.outerW / 2;
+      const { x, z } = placement.position;
+      mapArtworks.push({
+        id: data.id,
+        label: [data.title ?? data.id, data.artist].filter(Boolean).join(', '),
+        a: [x - right.x * half, z - right.z * half],
+        b: [x + right.x * half, z + right.z * half],
+      });
 
       const spot = buildSpotlight(art, placement, exhibition.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
       this.content.add(spot, spot.target);
     });
 
+    this.map?.setPlan({ room: exhibition.room, title: exhibition.title, artworks: mapArtworks });
     this.setupNavigation(exhibition);
     this.lightbox?.setItems(
       exhibition.tour.map((id) => exhibition.artworks.find((a) => a.id === id)!),
@@ -220,6 +250,7 @@ export class ExhibitionTour {
         this.guided.enabled = false;
         this.free.enabled = true;
         if (!this.guided.animating) this.free.syncFromCamera();
+        this.map?.setCurrent(null);
       } else {
         this.free.enabled = false;
         this.free.reset();
@@ -271,6 +302,7 @@ export class ExhibitionTour {
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('keydown', this.onKeyDown);
     this.lightbox?.dispose();
+    this.map?.dispose();
     this.guided?.dispose();
     this.free?.dispose();
     this.clearContent();
@@ -306,7 +338,10 @@ export class ExhibitionTour {
       wheelAllowed: this.wheelAllowed,
     });
     guided.setStops(this.buildStops(exhibition), false);
-    guided.onStopChange = (index, stop) => this.emit<StopChangeDetail>('stop-change', this.stopDetail(index, stop));
+    guided.onStopChange = (index, stop) => {
+      this.map?.setCurrent(stop.artwork?.id ?? null);
+      this.emit<StopChangeDetail>('stop-change', this.stopDetail(index, stop));
+    };
     guided.onArrive = (index, stop) => {
       if (this._mode === 'free') this.free?.syncFromCamera();
       this.emit<StopChangeDetail>('stop-arrive', this.stopDetail(index, stop));
@@ -398,6 +433,10 @@ export class ExhibitionTour {
     if (!this.guided?.animating && this.free?.update(dt)) this.dirty = true;
     if (!this.dirty) return;
     this.dirty = false;
+    if (this.map) {
+      const { x, z } = this.camera.position;
+      this.map.setPose(x, z, yawPitchFromCamera(this.camera).yaw);
+    }
     this.renderer.render(this.scene, this.camera);
   };
 

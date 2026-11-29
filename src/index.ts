@@ -1,6 +1,7 @@
 export { ExhibitionTour } from './ExhibitionTour';
 export type {
   ExhibitionTourOptions,
+  MapOptions,
   ArtworkClickDetail,
   StopChangeDetail,
   ModeChangeDetail,
