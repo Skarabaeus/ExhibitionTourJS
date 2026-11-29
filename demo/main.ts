@@ -52,8 +52,9 @@ modeBtn.addEventListener('click', () => tour.setMode(tour.mode === 'free' ? 'gui
 
 $('help').innerHTML = HELP[tour.mode];
 
-// ?room=l loads the L-shaped room.
-const file = new URLSearchParams(location.search).get('room') === 'l' ? '/exhibition-l.json' : '/exhibition.json';
+// ?room=l | circle | ring loads another room shape.
+const ROOMS: Record<string, string> = { l: '/exhibition-l.json', circle: '/exhibition-circle.json', ring: '/exhibition-ring.json' };
+const file = ROOMS[new URLSearchParams(location.search).get('room')?.toLowerCase() ?? ''] ?? '/exhibition.json';
 const data: ExhibitionInput = await fetch(file).then((r) => r.json());
 await tour.load(data);
 tour.renderer.domElement.focus({ preventScroll: true });

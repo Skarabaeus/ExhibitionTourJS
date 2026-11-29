@@ -61,7 +61,7 @@ cd examples/astro && npm install && npm run dev
     "src": "/art/harbor.jpg",                  // wall texture (≤ 2048 px recommended)
     "fullSrc": "/art/harbor@4k.jpg",           // optional, for the lightbox
     "size": { "w": 1.0 },                      // meters; h follows the aspect ratio
-    "wall": "north",                           // north | south | east | west (+ inner-* in an L room)
+    "wall": "north",                           // depends on room.shape, see Room shapes
     "position": -2.2,                          // meters from the wall center, + = right when facing it
     "height": 1.55,                            // center height in meters
     "frame": { "preset": "oak", "profile": "flat", "width": 0.04, "depth": 0.03 },
@@ -77,13 +77,26 @@ cd examples/astro && npm install && npm run dev
 
 ### Room shapes
 
-`room.shape` is `"rect"` (default) or `"L"`. An L is the `width` × `depth` box with a `notch` cut out of one corner (defaults: half the width and depth, `"ne"`):
+`room.shape` is `"rect"` (default), `"L"`, `"circle"` or `"ring"`.
+
+| Shape | Size | Walls |
+| --- | --- | --- |
+| `rect` | `width`, `depth` | `north`, `south`, `east`, `west` |
+| `L` | `width`, `depth`, `notch` | as `rect`, plus `inner-…` (see below) |
+| `circle` | `radius` (default 8) | `wall` |
+| `ring` | `radius` (default 10), `innerRadius` (default `radius` − 4) | `outer`, `inner` (the central column) |
+
+An L is the `width` × `depth` box with a `notch` cut out of one corner (defaults: half the width and depth, `"ne"`):
 
 ```jsonc
 "room": { "shape": "L", "width": 12, "depth": 12, "notch": { "width": 5, "depth": 6, "corner": "ne" } }
 ```
 
-Its walls are `north`, `south`, `east`, `west` (the two beside the notch are shorter, `position` is still measured from their own center) plus the two walls around the notch, named after its corner: a `"ne"` notch gives `inner-north` and `inner-east`, a `"sw"` notch `inner-south` and `inner-west`. Each arm must be at least 2 m wide. The demo shows one at `/?room=l`.
+Its walls are `north`, `south`, `east`, `west` (the two beside the notch are shorter, `position` is still measured from their own center) plus the two walls around the notch, named after its corner: a `"ne"` notch gives `inner-north` and `inner-east`, a `"sw"` notch `inner-south` and `inner-west`. Each arm must be at least 2 m wide.
+
+On the curved walls of `circle` and `ring`, `position` is meters along the wall from its north point, positive to the right when facing the wall (clockwise seen from above on the outer wall, counter-clockwise on the column). Flat frames sit with their edges touching a concave wall; on the convex column their edges stand off, and a console warning appears once that gap passes 4 cm (on a 6 m column that's a frame about 1.4 m wide). A ring corridor must be at least 2 m wide; guided walks follow its curve.
+
+The demo shows each shape: `/?room=l`, `/?room=circle`, `/?room=ring`.
 
 Frame presets: `oak`, `walnut`, `black`, `white`, `gold`, `none`. Profiles: `flat`, `classic`, `box`. A passepartout `width` can be one number or `{ top, right, bottom, left }`.
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Room } from '../data/schema';
 import { createConcreteTexture, createPlankFloorTexture } from '../textures/procedural';
 import { lFloorPlan } from '../data/floorplan';
+import { CircularShape } from './room/CircularShape';
 import { PolygonShape } from './room/PolygonShape';
 import { RectShape } from './room/RectShape';
 import type { RoomMaterials, RoomShape } from './room/RoomShape';
@@ -20,6 +21,9 @@ export function createShape(room: Room): RoomShape {
       return new RectShape(room);
     case 'L':
       return createLShape(room);
+    case 'circle':
+    case 'ring':
+      return new CircularShape(room.radius!, room.innerRadius ?? 0, room.height);
   }
 }
 

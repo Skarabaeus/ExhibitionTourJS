@@ -55,6 +55,8 @@ export interface ModeChangeDetail {
 }
 
 const WALL_GAP = 0.002; // keep frame backs off the wall surface
+/** Gap (m) between a flat frame and a curved wall above which we warn. */
+const MAX_STANDOFF = 0.04;
 
 /**
  * Framework-agnostic core. Mount it into any element:
@@ -170,7 +172,13 @@ export class ExhibitionTour {
 
     exhibition.artworks.forEach((data, i) => {
       const art = buildArtwork(data, textures[i]);
-      const placement = room.shape.place(data.wall, data.position, data.height);
+      const placement = room.shape.place(data.wall, data.position, data.height, art.outerW);
+      if (placement.standoff > MAX_STANDOFF) {
+        console.warn(
+          `exhibition-tour: artwork "${data.id}" is too wide for its curved wall "${data.wall}"` +
+            (Number.isFinite(placement.standoff) ? ` (stands ${Math.round(placement.standoff * 100)} cm off it)` : ''),
+        );
+      }
       art.group.position.copy(placement.position).addScaledVector(placement.normal, WALL_GAP);
       art.group.rotation.y = placement.rotationY;
       this.content.add(art.group);

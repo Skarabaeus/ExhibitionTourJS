@@ -48,7 +48,10 @@ const exhibitions = defineCollection({
     intro: z.string().optional(),
     room: z
       .object({
-        shape: z.enum(['rect', 'L']).optional(),
+        shape: z.enum(['rect', 'L', 'circle', 'ring']).optional(),
+        /** For 'circle' and 'ring'. */
+        radius: z.number().positive().optional(),
+        innerRadius: z.number().positive().optional(),
         width: z.number().positive().optional(),
         depth: z.number().positive().optional(),
         height: z.number().positive().optional(),
@@ -68,7 +71,7 @@ const exhibitions = defineCollection({
     hang: z.array(
       z.object({
         artwork: reference('artworks'),
-        /** north | south | east | west, plus inner-* walls in an L room (checked when the tour loads). */
+        /** Depends on room.shape: north | south | east | west (+ inner-* in an L), wall (circle), outer | inner (ring). Checked when the tour loads. */
         wall: z.string(),
         position: z.number().default(0),
         height: z.number().positive().optional(),

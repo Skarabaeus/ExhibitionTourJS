@@ -57,7 +57,7 @@ export function computeStops(
     const art = artworks.find((a) => a.data.id === id);
     if (!art) continue;
     const { wall, position, height } = art.data;
-    const p = shape.place(wall, position, height);
+    const p = shape.place(wall, position, height, art.outerW);
     const across = shape.freeDistance(p.position, p.normal);
     const dist = THREE.MathUtils.clamp(fitDistance(art, camera, 0.62), 1.1, across - 0.8);
 

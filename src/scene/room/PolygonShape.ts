@@ -110,7 +110,7 @@ export class PolygonShape implements RoomShape {
     const normal = new THREE.Vector3(e.normal.x, 0, e.normal.y);
     const right = new THREE.Vector3(normal.z, 0, -normal.x);
     const position = e.center.clone().addScaledVector(right, offset).setY(height);
-    return { position, rotationY: e.rotationY, normal };
+    return { position, rotationY: e.rotationY, normal, standoff: 0 };
   }
 
   private contains(x: number, z: number): boolean {

@@ -39,7 +39,7 @@ export class RectShape implements RoomShape {
     const normal = new THREE.Vector3(Math.sin(def.rotationY), 0, Math.cos(def.rotationY));
     const right = new THREE.Vector3(Math.cos(def.rotationY), 0, -Math.sin(def.rotationY));
     const position = def.center.clone().addScaledVector(right, offset).setY(height);
-    return { position, rotationY: def.rotationY, normal };
+    return { position, rotationY: def.rotationY, normal, standoff: 0 };
   }
 
   constrain(p: THREE.Vector3, margin: number) {

@@ -5,6 +5,11 @@ export interface WallPlacement {
   rotationY: number;
   /** Unit normal pointing from the wall into the room. */
   normal: THREE.Vector3;
+  /**
+   * Visible gap between the side edges of a flat object of the requested width
+   * and a convex wall (0 where it sits flush, Infinity if it can't fit at all).
+   */
+  standoff: number;
 }
 
 /** Starting point of the tour, on the floor plane (y is set by the caller). */
@@ -36,8 +41,11 @@ export interface RoomShape {
   /** Point the guided-tour flights bend toward (y is ignored). */
   readonly center: THREE.Vector3;
   wallLength(wall: string): number;
-  /** Placement on a wall: offset from the wall's center (right = positive when facing it), height above floor. */
-  place(wall: string, offset: number, height: number): WallPlacement;
+  /**
+   * Placement on a wall: offset along the wall (right = positive when facing it), height above floor.
+   * `width` lets a curved wall seat a flat object of that width without it cutting into the wall.
+   */
+  place(wall: string, offset: number, height: number, width?: number): WallPlacement;
   /** Moves `p` (in place, xz only) onto the walkable floor, at least `margin` from any wall. */
   constrain(p: THREE.Vector3, margin: number): THREE.Vector3;
   /** Whether `p` (xz) is on the floor and at least `margin` from every wall. */
