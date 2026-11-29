@@ -1,5 +1,6 @@
 ---
 title: Harbor at Dawn
+labelText: "Painted on site over three mornings, as the first boats went out."
 artist: A. Example
 year: "2024"
 image: ../../assets/art/harbor.svg

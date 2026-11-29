@@ -6,6 +6,7 @@
     { "id": "landscapes", "title": "Landscapes" },
     { "id": "abstraction", "title": "Abstraction", "wallColor": "#e6e8ea", "floor": "concrete" }
   ],
+  "labels": true,
   "hang": [
     {"artwork": "grid-study", "level": "abstraction", "wall": "inner-north", "position": 0, "frame": {"preset": "black", "width": 0.02}, "passepartout": {"width": {"top": 0.09, "right": 0.09, "bottom": 0.12, "left": 0.09}, "color": "#fbfaf7"}},
     {"artwork": "harbor-at-dawn", "level": "landscapes", "wall": "south", "position": 1, "frame": {"preset": "oak", "width": 0.04}, "passepartout": {"width": 0.1, "color": "#f8f6f0", "bevel": true}},

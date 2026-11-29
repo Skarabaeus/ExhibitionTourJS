@@ -25,6 +25,23 @@ export interface PassepartoutInput {
   bevel?: boolean;
 }
 
+export type WallLabelSide = 'right' | 'left' | 'below';
+
+/** A printed card on the wall beside the artwork: title, artist, year and an optional text. */
+export interface WallLabelInput {
+  /** Where the card hangs, seen facing the wall. Default 'right'. */
+  side?: WallLabelSide;
+  /** Short plain text under title and artist. Blank lines start new paragraphs. */
+  text?: string;
+  /** Card width in meters. Default 0.4. */
+  width?: number;
+  /**
+   * Height of the card's center above the floor in meters. Default: beside the
+   * frame aligned with its bottom edge (at least 1.1 m), or just under it for 'below'.
+   */
+  height?: number;
+}
+
 export interface LinkInput {
   label: string;
   href: string;
@@ -45,6 +62,8 @@ export interface ArtworkInput {
   height?: number;
   frame?: FrameInput;
   passepartout?: PassepartoutInput;
+  /** Wall label; true uses the exhibition's `labels` settings, false turns it off for this work. */
+  label?: boolean | WallLabelInput;
   title?: string;
   artist?: string;
   year?: string;
@@ -118,6 +137,8 @@ export interface ExhibitionInput {
   artworks: ArtworkInput[];
   /** Order of the guided walk as artwork ids. Defaults to the order of `artworks`. */
   tour?: string[];
+  /** Wall labels for every artwork (true, or default settings); an artwork's `label` overrides it. Default: none. */
+  labels?: boolean | WallLabelInput;
 }
 
 /* ---------- normalized (all defaults applied) ---------- */
@@ -135,8 +156,17 @@ export interface Passepartout {
   bevel: boolean;
 }
 
-export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | 'position' | 'height' | 'level'> {
+export interface WallLabel {
+  side: WallLabelSide;
+  text: string;
+  width: number;
+  /** null = automatic. */
+  height: number | null;
+}
+
+export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | 'position' | 'height' | 'level' | 'label'> {
   level: string;
+  label: WallLabel | null;
   position: number;
   height: number;
   frame: Frame | null;
@@ -249,6 +279,25 @@ function normalizeFrame(input: FrameInput | undefined, id: string): Frame | null
   };
 }
 
+const LABEL_SIDES: WallLabelSide[] = ['right', 'left', 'below'];
+
+function normalizeLabel(
+  own: boolean | WallLabelInput | undefined,
+  shared: boolean | WallLabelInput | undefined,
+  id: string,
+): WallLabel | null {
+  if (own === false || (own === undefined && !shared)) return null;
+  const input = { ...(typeof shared === 'object' ? shared : {}), ...(typeof own === 'object' ? own : {}) };
+  const side = input.side ?? 'right';
+  if (!LABEL_SIDES.includes(side)) throw new Error(`artwork "${id}" label.side must be one of ${LABEL_SIDES.join(', ')}`);
+  return {
+    side,
+    text: input.text ?? '',
+    width: positive(input.width, 0.4, `artwork "${id}" label.width`),
+    height: input.height === undefined ? null : positive(input.height, NaN, `artwork "${id}" label.height`),
+  };
+}
+
 function normalizePassepartout(input: PassepartoutInput | undefined, id: string): Passepartout | null {
   if (!input) return null;
   const w = input.width ?? 0.08;
@@ -329,6 +378,7 @@ export function normalizeExhibition(input: ExhibitionInput): Exhibition {
       position: a.position ?? 0,
       height: positive(a.height, 1.55, `artwork "${a.id}" height`),
       frame: normalizeFrame(a.frame, a.id),
+      label: normalizeLabel(a.label, input.labels, a.id),
       passepartout: normalizePassepartout(a.passepartout, a.id),
       links: (a.links ?? []).map((l, j) => {
         if (!l?.label || !l?.href) throw new Error(`artwork "${a.id}" links[${j}] needs label and href`);

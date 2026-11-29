@@ -15,6 +15,11 @@ export interface ArtworkObject {
   outerH: number;
   /** Total depth from the wall, in meters. */
   depth: number;
+  /**
+   * The wall label's box relative to the artwork's center, in meters along the
+   * wall (x, + = right when facing it) and up (y). Set once the label is hung.
+   */
+  label?: { x: number; y: number; w: number; h: number };
   /** Meshes that should respond to pointer picking. */
   pickables: THREE.Object3D[];
 }

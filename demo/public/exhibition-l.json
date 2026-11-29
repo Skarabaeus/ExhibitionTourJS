@@ -34,6 +34,7 @@
     "ochre",
     "bloom"
   ],
+  "labels": true,
   "artworks": [
     {
       "id": "harbor",
@@ -52,6 +53,9 @@
         "width": 0.1,
         "color": "#f8f6f0",
         "bevel": true
+      },
+      "label": {
+        "text": "Painted on site over three mornings, as the first boats went out."
       },
       "title": "Harbor at Dawn",
       "artist": "A. Example",
@@ -97,6 +101,9 @@
         "width": 0.025,
         "depth": 0.06
       },
+      "label": {
+        "text": "Earth pigments on canvas; the white box frame keeps the colour floating."
+      },
       "title": "Composition in Ochre",
       "artist": "B. Example",
       "year": "2023",
@@ -136,6 +143,9 @@
         "width": 0.06,
         "color": "#efe6d2"
       },
+      "label": {
+        "text": "Spirograph drawing in ink, hung in a gilt frame against all good taste."
+      },
       "title": "Night Bloom",
       "artist": "C. Example",
       "year": "2022",
@@ -162,6 +172,9 @@
       "position": 0,
       "frame": {
         "preset": "none"
+      },
+      "label": {
+        "text": "Three bands of sand and one of sky. Unframed, on a 2 cm panel."
       },
       "title": "Dunes",
       "artist": "D. Example",
@@ -204,6 +217,9 @@
         },
         "color": "#fbfaf7"
       },
+      "label": {
+        "text": "Twenty-five squares, each mixed from the colours of its neighbours."
+      },
       "title": "Grid Study",
       "artist": "E. Example",
       "year": "2021",
@@ -242,6 +258,9 @@
       "passepartout": {
         "width": 0.08,
         "color": "#f3efe4"
+      },
+      "label": {
+        "text": "A single horizon line, drawn again and again until the trees appeared."
       },
       "title": "Forest Line",
       "artist": "F. Example",

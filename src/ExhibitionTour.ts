@@ -4,6 +4,7 @@ import { normalizeExhibition, type Artwork, type Exhibition, type ExhibitionInpu
 import { buildArtwork, type ArtworkObject } from './scene/Artwork';
 import { buildAmbient, buildSpotlight, DEFAULT_LIGHTING, type LightingOptions } from './scene/Lighting';
 import { buildRoom, type RoomObject } from './scene/Room';
+import { buildWallLabel } from './scene/WallLabel';
 import { FreeLook } from './navigation/FreeLook';
 import { GuidedTour } from './navigation/GuidedTour';
 import { computeStops, EYE_HEIGHT, yawPitchFromCamera, type Stop } from './navigation/pose';
@@ -80,6 +81,10 @@ export interface ModeChangeDetail {
 }
 
 const WALL_GAP = 0.002; // keep frame backs off the wall surface
+/** Space between a frame and its wall label. */
+const LABEL_GAP = 0.1;
+/** Lowest automatic center height of a label beside a frame. */
+const LABEL_MIN_HEIGHT = 1.1;
 /** Gap (m) between a flat frame and a curved wall above which we warn. */
 const MAX_STANDOFF = 0.04;
 
@@ -202,7 +207,11 @@ export class ExhibitionTour {
     const token = ++this.levelToken;
     const previous = this.textures;
     this.textures = new Map();
-    const textures = await this.texturesFor(exhibition, exhibition.levels[0]);
+    const [textures] = await Promise.all([
+      this.texturesFor(exhibition, exhibition.levels[0]),
+      // Wall labels are drawn with the page's font; wait for web fonts.
+      exhibition.artworks.some((a) => a.label) ? document.fonts?.ready : undefined,
+    ]);
     if (this.disposed || token !== this.levelToken) {
       disposeTextures(previous);
       return;
@@ -382,12 +391,39 @@ export class ExhibitionTour {
       const right = { x: Math.cos(placement.rotationY), z: -Math.sin(placement.rotationY) };
       const half = art.outerW / 2;
       const { x, z } = placement.position;
-      mapArtworks.push({
+      const mapArt: MinimapArtwork = {
         id: data.id,
         label: [data.title ?? data.id, data.artist].filter(Boolean).join(', '),
         a: [x - right.x * half, z - right.z * half],
         b: [x + right.x * half, z + right.z * half],
-      });
+      };
+      mapArtworks.push(mapArt);
+
+      if (data.label) {
+        const label = buildWallLabel(data, data.label, this.labelFont());
+        const artBottom = data.height - art.outerH / 2;
+        let x = 0;
+        let center: number;
+        if (data.label.side === 'below') {
+          center = data.label.height ?? artBottom - LABEL_GAP - label.height / 2;
+        } else {
+          x = (data.label.side === 'right' ? 1 : -1) * (art.outerW / 2 + LABEL_GAP + label.width / 2);
+          center = data.label.height ?? Math.max(artBottom + label.height / 2, LABEL_MIN_HEIGHT);
+        }
+        const lp = room.shape.place(data.wall, data.position + x, center, label.width);
+        label.mesh.position.copy(lp.position).addScaledVector(lp.normal, WALL_GAP);
+        label.mesh.rotation.y = lp.rotationY;
+        this.content.add(label.mesh);
+        art.label = { x, y: center - data.height, w: label.width, h: label.height };
+        if (x !== 0) {
+          const lr = { x: Math.cos(lp.rotationY), z: -Math.sin(lp.rotationY) };
+          const lh = label.width / 2;
+          mapArt.wallLabel = {
+            a: [lp.position.x - lr.x * lh, lp.position.z - lr.z * lh],
+            b: [lp.position.x + lr.x * lh, lp.position.z + lr.z * lh],
+          };
+        }
+      }
 
       const spot = buildSpotlight(art, placement, level.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
       this.content.add(spot, spot.target);
@@ -418,6 +454,10 @@ export class ExhibitionTour {
         return tex;
       }),
     );
+  }
+
+  private labelFont() {
+    return getComputedStyle(this.container).fontFamily || 'system-ui, sans-serif';
   }
 
   private fade(opacity: 0 | 1): Promise<void> {
@@ -525,7 +565,10 @@ export class ExhibitionTour {
         o.geometry.dispose();
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         // Picture textures live in `this.textures`; procedural ones are shared.
-        for (const m of mats) m.dispose();
+        for (const m of mats) {
+          if (o.name === 'wall-label') m.map?.dispose();
+          m.dispose();
+        }
       }
       if (o instanceof THREE.SpotLight) o.shadow.map?.dispose();
     });

@@ -67,6 +67,7 @@ cd examples/astro && npm install && npm run dev
     "height": 1.55,                            // center height in meters
     "frame": { "preset": "oak", "profile": "flat", "width": 0.04, "depth": 0.03 },
     "passepartout": { "width": 0.1, "color": "#f8f6f0", "bevel": true },
+    "label": { "text": "Painted on site over three mornings." },  // optional wall label, see below
     "title": "Harbor at Dawn", "artist": "A. Example", "year": "2024",
     "description": "Plain text. Blank line = new paragraph.",
     "descriptionHtml": "<p>Trusted HTML instead of description</p>",
@@ -98,6 +99,28 @@ Its walls are `north`, `south`, `east`, `west` (the two beside the notch are sho
 On the curved walls of `circle` and `ring`, `position` is meters along the wall from its north point, positive to the right when facing the wall (clockwise seen from above on the outer wall, counter-clockwise on the column). Flat frames sit with their edges touching a concave wall; on the convex column their edges stand off, and a console warning appears once that gap passes 4 cm (on a 6 m column that's a frame about 1.4 m wide). A ring corridor must be at least 2 m wide; guided walks follow its curve.
 
 The demo shows each shape, hung over two levels: `/?room=l`, `/?room=circle`, `/?room=ring`.
+
+### Wall labels
+
+A printed card on the wall beside the work, like in a museum: title, then artist and year, then an optional short `text`. Clicking it counts as clicking the artwork, and a guided stop frames the work and its label together. The map shows labels as faint lines next to the works.
+
+```jsonc
+"labels": true,                                  // every work gets one (or default settings: { "side": "left" })
+"artworks": [
+  { "id": "harbor", "label": { "text": "Painted on site over three mornings." }, … },
+  { "id": "dunes", "label": { "side": "below", "width": 0.3 }, … },
+  { "id": "grid", "label": false, … }            // none for this one
+]
+```
+
+| Field | Meaning | Default |
+| --- | --- | --- |
+| `side` | `right` · `left` · `below`, seen facing the wall | `right` |
+| `text` | plain text; blank lines start paragraphs; cut off with … past 60 cm | – |
+| `width` | card width in meters | `0.4` |
+| `height` | center height in meters | beside: aligned with the frame's bottom edge (≥ 1.1 m); below: just under the frame |
+
+The card is 10 cm from the frame. Leave room on the wall for it: the tour doesn't check whether it runs into another work or off the wall. Labels are larger than real ones so they're readable from the stop. They use the tour container's font, so a web font works once it's loaded. The full `description` stays in the lightbox. In the Astro example a work's `labelText` frontmatter fills the text.
 
 ### Levels
 

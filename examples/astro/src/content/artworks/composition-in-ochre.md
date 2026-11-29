@@ -1,5 +1,6 @@
 ---
 title: Composition in Ochre
+labelText: "Earth pigments on canvas; the white box frame keeps the colour floating."
 artist: B. Example
 year: "2023"
 image: ../../assets/art/ochre.svg

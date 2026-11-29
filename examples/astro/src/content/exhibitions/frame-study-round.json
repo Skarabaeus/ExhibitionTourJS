@@ -6,6 +6,7 @@
     { "id": "landscapes", "title": "Landscapes" },
     { "id": "abstraction", "title": "Abstraction", "wallColor": "#e6e8ea", "floor": "concrete" }
   ],
+  "labels": true,
   "hang": [
     {"artwork": "forest-line", "level": "landscapes", "wall": "wall", "position": -15, "frame": {"preset": "walnut", "width": 0.06, "depth": 0.04}, "passepartout": {"width": 0.08, "color": "#f3efe4"}},
     {"artwork": "grid-study", "level": "abstraction", "wall": "wall", "position": -9, "frame": {"preset": "black", "width": 0.02}, "passepartout": {"width": {"top": 0.09, "right": 0.09, "bottom": 0.12, "left": 0.09}, "color": "#fbfaf7"}},

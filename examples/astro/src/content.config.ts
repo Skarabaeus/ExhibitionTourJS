@@ -21,6 +21,8 @@ const artworks = defineCollection({
       /** Image width on the wall in meters (height follows the aspect ratio). */
       widthMeters: z.number().positive(),
       alt: z.string().optional(),
+      /** Short text for the wall label beside the work (the Markdown body is the long description). */
+      labelText: z.string().optional(),
       details: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
       links: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
     }),
@@ -32,6 +34,17 @@ const frame = z.object({
   width: z.number().positive().optional(),
   depth: z.number().positive().optional(),
 });
+
+/** Wall label: true / false, or where and how it hangs. The text defaults to the artwork's labelText. */
+const label = z.union([
+  z.boolean(),
+  z.object({
+    side: z.enum(['right', 'left', 'below']).optional(),
+    text: z.string().optional(),
+    width: z.number().positive().optional(),
+    height: z.number().positive().optional(),
+  }),
+]);
 
 const sides = z.object({ top: z.number(), right: z.number(), bottom: z.number(), left: z.number() });
 
@@ -80,6 +93,8 @@ const exhibitions = defineCollection({
         }),
       )
       .optional(),
+    /** Wall labels for every work in this show; a hang entry's `label` overrides it. */
+    labels: label.optional(),
     /** Hanging order = guided tour order (per level). */
     hang: z.array(
       z.object({
@@ -94,6 +109,7 @@ const exhibitions = defineCollection({
         widthMeters: z.number().positive().optional(),
         frame: frame.optional(),
         passepartout: passepartout.optional(),
+        label: label.optional(),
       }),
     ),
   }),

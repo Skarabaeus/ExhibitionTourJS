@@ -1,5 +1,6 @@
 ---
 title: Forest Line
+labelText: "A single horizon line, drawn again and again until the trees appeared."
 artist: F. Example
 year: "2020"
 image: ../../assets/art/forest.svg

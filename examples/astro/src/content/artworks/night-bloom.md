@@ -1,5 +1,6 @@
 ---
 title: Night Bloom
+labelText: "Spirograph drawing in ink, hung in a gilt frame against all good taste."
 artist: C. Example
 year: "2022"
 image: ../../assets/art/bloom.svg

@@ -16,6 +16,8 @@ export interface MinimapArtwork {
   /** Frame ends on the floor plane as [x, z]. */
   a: [number, number];
   b: [number, number];
+  /** Wall label beside the artwork, if any. */
+  wallLabel?: { a: [number, number]; b: [number, number] };
 }
 
 export interface MinimapPlan {
@@ -172,6 +174,10 @@ export class Minimap {
         const tip = svg('title');
         tip.textContent = art.label;
         g.append(tip, svg('line', { ...ends, class: 'et-hit' }), svg('line', { ...ends, class: 'et-mark' }));
+        if (art.wallLabel) {
+          const { a, b } = art.wallLabel;
+          g.append(svg('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'et-label' }));
+        }
         g.addEventListener('click', () => this.opts.onSelect?.(art.id));
         g.addEventListener('keydown', (e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;

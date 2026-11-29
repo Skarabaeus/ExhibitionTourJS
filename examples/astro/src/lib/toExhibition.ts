@@ -20,7 +20,7 @@ async function imageUrl(image: ImageMetadata, width: number, quality: number): P
  * <exhibition-tour> expects. Runs at build time (or on the server).
  */
 export async function toExhibition(entry: CollectionEntry<'exhibitions'>): Promise<ExhibitionInput> {
-  const { title, room, levels, hang } = entry.data;
+  const { title, room, levels, labels, hang } = entry.data;
   const works = await getEntries(hang.map((h) => h.artwork));
 
   const usedIds = new Map<string, number>();
@@ -46,6 +46,7 @@ export async function toExhibition(entry: CollectionEntry<'exhibitions'>): Promi
         height: h.height,
         frame: h.frame,
         passepartout: h.passepartout,
+        label: wallLabel(h.label, labels, a.labelText),
         title: a.title,
         artist: a.artist,
         year: a.year,
@@ -58,7 +59,17 @@ export async function toExhibition(entry: CollectionEntry<'exhibitions'>): Promi
     }),
   );
 
-  return { title, room, levels, artworks };
+  return { title, room, levels, labels, artworks };
+}
+
+/** The hang entry's label with the artwork's labelText filled in (an explicit `text` wins). */
+function wallLabel(
+  own: ArtworkInput['label'],
+  shared: ArtworkInput['label'],
+  text: string | undefined,
+): ArtworkInput['label'] {
+  if (own === false || (own === undefined && !shared)) return own;
+  return { ...(text ? { text } : {}), ...(typeof own === 'object' ? own : {}) };
 }
 
 /** JSON that is safe to embed inside a <script> element. */

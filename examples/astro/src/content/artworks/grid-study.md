@@ -1,5 +1,6 @@
 ---
 title: Grid Study
+labelText: "Twenty-five squares, each mixed from the colours of its neighbours."
 artist: E. Example
 year: "2021"
 image: ../../assets/art/grid.svg

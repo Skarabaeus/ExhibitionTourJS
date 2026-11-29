@@ -1,5 +1,6 @@
 ---
 title: Dunes
+labelText: "Three bands of sand and one of sky. Unframed, on a 2 cm panel."
 artist: D. Example
 year: "2025"
 image: ../../assets/art/dunes.svg

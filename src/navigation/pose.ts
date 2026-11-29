@@ -35,11 +35,24 @@ export function lookAtYawPitch(from: THREE.Vector3, to: THREE.Vector3) {
   return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) };
 }
 
-/** How far to stand so the artwork fills about `fill` of the view. */
-function fitDistance(art: ArtworkObject, camera: THREE.PerspectiveCamera, fill: number) {
+/** How far to stand so a w × h box fills about `fill` of the view. */
+function fitDistance(w: number, h: number, camera: THREE.PerspectiveCamera, fill: number) {
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   const tanH = tanV * camera.aspect;
-  return Math.max(art.outerH / (2 * tanV), art.outerW / (2 * tanH)) / fill;
+  return Math.max(h / (2 * tanV), w / (2 * tanH)) / fill;
+}
+
+/** What a stop should frame: the artwork, plus its wall label. Relative to the artwork's center. */
+function viewBox(art: ArtworkObject) {
+  let [x0, x1, y0, y1] = [-art.outerW / 2, art.outerW / 2, -art.outerH / 2, art.outerH / 2];
+  const l = art.label;
+  if (l) {
+    x0 = Math.min(x0, l.x - l.w / 2);
+    x1 = Math.max(x1, l.x + l.w / 2);
+    y0 = Math.min(y0, l.y - l.h / 2);
+    y1 = Math.max(y1, l.y + l.h / 2);
+  }
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
 }
 
 export function computeStops(
@@ -57,9 +70,10 @@ export function computeStops(
     const art = artworks.find((a) => a.data.id === id);
     if (!art) continue;
     const { wall, position, height } = art.data;
-    const p = shape.place(wall, position, height, art.outerW);
+    const box = viewBox(art);
+    const p = shape.place(wall, position + box.cx, height + box.cy, box.w);
     const across = shape.freeDistance(p.position, p.normal);
-    const dist = THREE.MathUtils.clamp(fitDistance(art, camera, 0.62), 1.1, across - 0.8);
+    const dist = THREE.MathUtils.clamp(fitDistance(box.w, box.h, camera, 0.62), 1.1, across - 0.8);
 
     const stand = p.position.clone().addScaledVector(p.normal, dist).setY(EYE_HEIGHT);
     shape.constrain(stand, 0.5);

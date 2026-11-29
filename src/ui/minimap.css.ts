@@ -49,6 +49,7 @@ export const MINIMAP_CSS = /* css */ `
 .et-map-art .et-hit { stroke: transparent; stroke-width: 14px; }
 .et-map-art .et-mark { stroke: var(--_art); stroke-width: 4px; }
 .et-map-art:hover .et-mark, .et-map-art:focus-visible .et-mark { stroke: var(--_fg); }
+.et-map-art .et-label { stroke: var(--_art); stroke-width: 2px; opacity: 0.6; }
 .et-map-art.et-current .et-mark { stroke: var(--_accent); stroke-width: 5px; }
 .et-map-art:focus { outline: none; }
 .et-map-you .et-cone { fill: var(--_you); opacity: 0.28; }
