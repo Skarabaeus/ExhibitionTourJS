@@ -52,7 +52,10 @@ modeBtn.addEventListener('click', () => tour.setMode(tour.mode === 'free' ? 'gui
 
 $('help').innerHTML = HELP[tour.mode];
 
-const data: ExhibitionInput = await fetch('/exhibition.json').then((r) => r.json());
+// ?room=l | circle | ring loads another room shape.
+const ROOMS: Record<string, string> = { l: '/exhibition-l.json', circle: '/exhibition-circle.json', ring: '/exhibition-ring.json' };
+const file = ROOMS[new URLSearchParams(location.search).get('room')?.toLowerCase() ?? ''] ?? '/exhibition.json';
+const data: ExhibitionInput = await fetch(file).then((r) => r.json());
 await tour.load(data);
 tour.renderer.domElement.focus({ preventScroll: true });
 

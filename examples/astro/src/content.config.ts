@@ -48,18 +48,31 @@ const exhibitions = defineCollection({
     intro: z.string().optional(),
     room: z
       .object({
+        shape: z.enum(['rect', 'L', 'circle', 'ring']).optional(),
+        /** For 'circle' and 'ring'. */
+        radius: z.number().positive().optional(),
+        innerRadius: z.number().positive().optional(),
         width: z.number().positive().optional(),
         depth: z.number().positive().optional(),
         height: z.number().positive().optional(),
         wallColor: z.string().optional(),
         floor: z.enum(['oak', 'concrete']).optional(),
+        /** For shape 'L': the cut-out corner. */
+        notch: z
+          .object({
+            width: z.number().positive().optional(),
+            depth: z.number().positive().optional(),
+            corner: z.enum(['ne', 'nw', 'se', 'sw']).optional(),
+          })
+          .optional(),
       })
       .default({}),
     /** Hanging order = guided tour order. */
     hang: z.array(
       z.object({
         artwork: reference('artworks'),
-        wall: z.enum(['north', 'south', 'east', 'west']),
+        /** Depends on room.shape: north | south | east | west (+ inner-* in an L), wall (circle), outer | inner (ring). Checked when the tour loads. */
+        wall: z.string(),
         position: z.number().default(0),
         height: z.number().positive().optional(),
         /** Overrides the artwork's widthMeters for this show. */

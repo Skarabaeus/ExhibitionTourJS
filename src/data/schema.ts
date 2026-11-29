@@ -1,4 +1,10 @@
-export type WallId = 'north' | 'south' | 'east' | 'west';
+import { lFloorPlan, type Corner, type Notch } from './floorplan';
+
+export type { Corner, Notch } from './floorplan';
+export type RectWallId = 'north' | 'south' | 'east' | 'west';
+/** Wall id; which ids exist depends on the room shape. */
+export type WallId = RectWallId | (string & {});
+export type RoomShapeId = 'rect' | 'L' | 'circle' | 'ring';
 export type FramePresetId = 'oak' | 'walnut' | 'black' | 'gold' | 'white' | 'none';
 export type FrameProfileId = 'flat' | 'classic' | 'box';
 
@@ -60,8 +66,25 @@ export interface DetailInput {
 }
 
 export interface RoomInput {
+  /**
+   * Floor plan. Default: 'rect' (walls north, south, east, west).
+   * 'L': the width × depth box with `notch` cut out of one corner; adds walls
+   * `inner-<ns>` and `inner-<ew>` named after the notch corner (e.g. inner-north, inner-east).
+   * 'circle': a round room of `radius`, one wall called `wall`.
+   * 'ring': a corridor between `radius` and a central column of `innerRadius`; walls `outer` and `inner`.
+   * On curved walls `position` is measured along the wall from its north point.
+   */
+  shape?: RoomShapeId;
+  /** Overall size along x (east-west), in meters. */
   width?: number;
+  /** Overall size along z (north-south), in meters. */
   depth?: number;
+  /** For 'circle' and 'ring': outer radius in meters. Default 8 (circle), 10 (ring). */
+  radius?: number;
+  /** For 'ring': radius of the central column. Default: radius − 4. */
+  innerRadius?: number;
+  /** For shape 'L': the cut-out corner. Defaults to half the width and depth, north-east. */
+  notch?: { width?: number; depth?: number; corner?: Corner };
   height?: number;
   wallColor?: string;
   floor?: 'oak' | 'concrete';
@@ -100,6 +123,13 @@ export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | '
 }
 
 export interface Room {
+  shape: RoomShapeId;
+  /** Set for shape 'L', null otherwise. */
+  notch: Notch | null;
+  /** Outer radius for 'circle' and 'ring' (then width = depth = 2 × radius), null otherwise. */
+  radius: number | null;
+  /** Column radius for 'ring', null otherwise. */
+  innerRadius: number | null;
   width: number;
   depth: number;
   height: number;
@@ -115,7 +145,39 @@ export interface Exhibition {
   tour: string[];
 }
 
-const WALLS: WallId[] = ['north', 'south', 'east', 'west'];
+const SHAPES: RoomShapeId[] = ['rect', 'L', 'circle', 'ring'];
+const CORNERS: Corner[] = ['ne', 'nw', 'se', 'sw'];
+/** Narrowest an L's arm may be, so there is room to walk and step back. */
+const MIN_ARM = 2;
+
+/** Wall ids available in a room. */
+export function roomWalls(room: Room): string[] {
+  switch (room.shape) {
+    case 'L':
+      return lFloorPlan(room.width, room.depth, room.notch!).walls;
+    case 'circle':
+      return ['wall'];
+    case 'ring':
+      return ['outer', 'inner'];
+    default:
+      return ['north', 'south', 'east', 'west'];
+  }
+}
+
+function normalizeNotch(input: RoomInput['notch'], width: number, depth: number): Notch {
+  const n = input ?? {};
+  const corner = n.corner ?? 'ne';
+  if (!CORNERS.includes(corner)) throw new Error(`room.notch.corner must be one of ${CORNERS.join(', ')}`);
+  const notch = {
+    width: positive(n.width, width / 2, 'room.notch.width'),
+    depth: positive(n.depth, depth / 2, 'room.notch.depth'),
+    corner,
+  };
+  if (width - notch.width < MIN_ARM || depth - notch.depth < MIN_ARM) {
+    throw new Error(`room.notch must leave arms at least ${MIN_ARM} m wide`);
+  }
+  return notch;
+}
 const PRESETS: FramePresetId[] = ['oak', 'walnut', 'black', 'gold', 'white', 'none'];
 const PROFILES: FrameProfileId[] = ['flat', 'classic', 'box'];
 
@@ -177,13 +239,31 @@ export function normalizeExhibition(input: ExhibitionInput): Exhibition {
   if (!input || !Array.isArray(input.artworks)) throw new Error('exhibition.artworks must be an array');
 
   const r = input.room ?? {};
+  const shape = r.shape ?? 'rect';
+  if (!SHAPES.includes(shape)) throw new Error(`room.shape must be one of ${SHAPES.join(', ')}`);
+  const round = shape === 'circle' || shape === 'ring';
+  const radius = round ? positive(r.radius, shape === 'ring' ? 10 : 8, 'room.radius') : null;
+  let innerRadius: number | null = null;
+  if (shape === 'ring') {
+    innerRadius = positive(r.innerRadius, Math.max(0.5, radius! - 4), 'room.innerRadius');
+    if (radius! - innerRadius < MIN_ARM) throw new Error(`room: the ring corridor must be at least ${MIN_ARM} m wide`);
+  } else if (shape === 'circle' && radius! < MIN_ARM) {
+    throw new Error(`room.radius must be at least ${MIN_ARM} m`);
+  }
+  const width = round ? 2 * radius! : positive(r.width, 10, 'room.width');
+  const depth = round ? 2 * radius! : positive(r.depth, 14, 'room.depth');
   const room: Room = {
-    width: positive(r.width, 10, 'room.width'),
-    depth: positive(r.depth, 14, 'room.depth'),
+    shape,
+    notch: shape === 'L' ? normalizeNotch(r.notch, width, depth) : null,
+    radius,
+    innerRadius,
+    width,
+    depth,
     height: positive(r.height, 3.6, 'room.height'),
     wallColor: r.wallColor ?? '#f1eee8',
     floor: r.floor ?? 'oak',
   };
+  const walls = roomWalls(room);
 
   const seen = new Set<string>();
   const artworks = input.artworks.map((a, i): Artwork => {
@@ -191,7 +271,7 @@ export function normalizeExhibition(input: ExhibitionInput): Exhibition {
     if (seen.has(a.id)) throw new Error(`duplicate artwork id "${a.id}"`);
     seen.add(a.id);
     if (!a.src) throw new Error(`artwork "${a.id}" is missing src`);
-    if (!WALLS.includes(a.wall)) throw new Error(`artwork "${a.id}": wall must be one of ${WALLS.join(', ')}`);
+    if (!walls.includes(a.wall)) throw new Error(`artwork "${a.id}": wall must be one of ${walls.join(', ')}`);
     positive(a.size?.w, NaN, `artwork "${a.id}" size.w`);
     if (a.size.h !== undefined) positive(a.size.h, NaN, `artwork "${a.id}" size.h`);
 

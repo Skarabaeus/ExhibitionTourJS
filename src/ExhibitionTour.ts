@@ -6,7 +6,7 @@ import { buildAmbient, buildSpotlight, DEFAULT_LIGHTING, type LightingOptions } 
 import { buildRoom, type RoomObject } from './scene/Room';
 import { FreeLook } from './navigation/FreeLook';
 import { GuidedTour } from './navigation/GuidedTour';
-import { computeStops, EYE_HEIGHT, roomBounds, type Stop } from './navigation/pose';
+import { computeStops, EYE_HEIGHT, type Stop } from './navigation/pose';
 import { Lightbox } from './ui/Lightbox';
 
 export type NavigationMode = 'guided' | 'free';
@@ -55,6 +55,8 @@ export interface ModeChangeDetail {
 }
 
 const WALL_GAP = 0.002; // keep frame backs off the wall surface
+/** Gap (m) between a flat frame and a curved wall above which we warn. */
+const MAX_STANDOFF = 0.04;
 
 /**
  * Framework-agnostic core. Mount it into any element:
@@ -166,11 +168,17 @@ export class ExhibitionTour {
     const room = buildRoom(exhibition.room);
     this.room = room;
     this.content.add(room.group);
-    this.content.add(buildAmbient(exhibition.room));
+    this.content.add(buildAmbient(exhibition.room, room.shape));
 
     exhibition.artworks.forEach((data, i) => {
       const art = buildArtwork(data, textures[i]);
-      const placement = room.place(data.wall, data.position, data.height);
+      const placement = room.shape.place(data.wall, data.position, data.height, art.outerW);
+      if (placement.standoff > MAX_STANDOFF) {
+        console.warn(
+          `exhibition-tour: artwork "${data.id}" is too wide for its curved wall "${data.wall}"` +
+            (Number.isFinite(placement.standoff) ? ` (stands ${Math.round(placement.standoff * 100)} cm off it)` : ''),
+        );
+      }
       art.group.position.copy(placement.position).addScaledVector(placement.normal, WALL_GAP);
       art.group.rotation.y = placement.rotationY;
       this.content.add(art.group);
@@ -284,12 +292,13 @@ export class ExhibitionTour {
   }
 
   private setupNavigation(exhibition: Exhibition) {
+    const shape = this.room!.shape;
     this.guided?.dispose();
     this.free?.dispose();
     const canvas = this.renderer.domElement;
 
     const guided = new GuidedTour(this.camera, canvas, {
-      roomCenter: new THREE.Vector3(0, EYE_HEIGHT, 0),
+      space: shape,
       reducedMotion: this.reducedMotion,
       maxLookYaw: 1.1,
       maxLookPitch: 0.5,
@@ -309,7 +318,7 @@ export class ExhibitionTour {
       speed: 1.8,
       lookSensitivity: 0.004,
       wheelAllowed: this.wheelAllowed,
-      bounds: roomBounds(exhibition.room),
+      constrain: (p) => shape.constrain(p, 0.6),
     });
     free.onChange = () => (this.dirty = true);
 

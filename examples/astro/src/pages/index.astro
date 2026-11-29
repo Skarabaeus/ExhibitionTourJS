@@ -2,9 +2,23 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ExhibitionTour from '../components/ExhibitionTour.astro';
+import RoomSwitcher from '../components/RoomSwitcher.astro';
+import { jsonForScript, toExhibition } from '../lib/toExhibition';
+import { ROOM_VARIANTS } from '../lib/roomVariants';
 
 const exhibitions = await getCollection('exhibitions');
 const featured = exhibitions.find((e) => e.id === 'frame-study') ?? exhibitions[0];
+
+// Every room version's data, so the switcher can swap the embedded tour without a page load.
+const variants = Object.fromEntries(
+  await Promise.all(
+    ROOM_VARIANTS.map(async (v) => {
+      const entry = exhibitions.find((e) => e.id === v.id);
+      if (!entry) throw new Error(`room variant "${v.id}" has no exhibition`);
+      return [v.key, await toExhibition(entry)] as const;
+    }),
+  ),
+);
 ---
 
 <Base title="Exhibitions">
@@ -15,6 +29,11 @@ const featured = exhibitions.find((e) => e.id === 'frame-study') ?? exhibitions[
       into the room to walk with the wheel, or use the arrows, keys or swipes.
     </p>
   </main>
+
+  <div class="wrap switcher">
+    <RoomSwitcher current={featured.id} />
+  </div>
+  <script is:inline type="application/json" id="room-variants" set:html={jsonForScript(variants)} />
 
   <ExhibitionTour exhibition={featured} height="72vh" loading="eager" />
 
@@ -32,3 +51,40 @@ const featured = exhibitions.find((e) => e.id === 'frame-study') ?? exhibitions[
     </ul>
   </section>
 </Base>
+
+<script>
+  // Swap the embedded tour to another room shape in place; ?room= keeps the choice on reload.
+  const variants = JSON.parse(document.getElementById('room-variants')!.textContent!);
+  const tour = document.querySelector('exhibition-tour') as (HTMLElement & { data: unknown }) | null;
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.rooms a[data-room]')];
+
+  function show(key: string) {
+    if (!tour || !variants[key]) return false;
+    tour.data = variants[key];
+    for (const a of links) {
+      if (a.dataset.room === key) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    return true;
+  }
+
+  for (const a of links) {
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // let "open in new tab" work
+      const key = a.dataset.room!;
+      if (!show(key)) return;
+      e.preventDefault();
+      const url = new URL(location.href);
+      if (key === 'rect') url.searchParams.delete('room');
+      else url.searchParams.set('room', key);
+      history.replaceState(null, '', url);
+    });
+  }
+
+  const initial = new URLSearchParams(location.search).get('room')?.toLowerCase();
+  if (initial && initial !== 'rect') show(initial);
+</script>
+
+<style>
+  .switcher { padding-top: 0; padding-bottom: 12px; }
+</style>

@@ -3,6 +3,8 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ExhibitionTour from '../../components/ExhibitionTour.astro';
+import RoomSwitcher from '../../components/RoomSwitcher.astro';
+import { ROOM_VARIANTS } from '../../lib/roomVariants';
 
 export const getStaticPaths = (async () => {
   const exhibitions = await getCollection('exhibitions');
@@ -13,12 +15,14 @@ interface Props {
   exhibition: CollectionEntry<'exhibitions'>;
 }
 const { exhibition } = Astro.props;
+const isVariant = ROOM_VARIANTS.some((v) => v.id === exhibition.id);
 ---
 
 <Base title={exhibition.data.title}>
   <header>
     <a href="/">← All exhibitions</a>
     <h1>{exhibition.data.title}</h1>
+    {isVariant && <div class="switch"><RoomSwitcher current={exhibition.id} /></div>}
   </header>
   <!-- Full-viewport tour: wheel always walks. -->
   <ExhibitionTour exhibition={exhibition} height="calc(100dvh - 56px)" wheel="always" loading="eager" />
@@ -30,4 +34,5 @@ const { exhibition } = Astro.props;
     display: flex; align-items: center; gap: 20px;
   }
   h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  .switch { margin-left: auto; }
 </style>
