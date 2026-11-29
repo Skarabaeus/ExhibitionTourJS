@@ -27,6 +27,8 @@ export class GuidedTour {
   onStopChange: (index: number, stop: Stop) => void = () => {};
   /** Called when the camera arrives at a stop. */
   onArrive: (index: number, stop: Stop) => void = () => {};
+  /** Called on next() at the last stop (+1) or prev() at the first (−1), e.g. to change level. */
+  onEdge: (direction: 1 | -1) => void = () => {};
 
   private stops: Stop[] = [];
   private _index = 0;
@@ -97,10 +99,12 @@ export class GuidedTour {
 
   next() {
     if (this._index < this.stops.length - 1) this.goTo(this._index + 1);
+    else this.onEdge(1);
   }
 
   prev() {
     if (this._index > 0) this.goTo(this._index - 1);
+    else this.onEdge(-1);
   }
 
   /** Index of the stop whose position is closest to the camera. */

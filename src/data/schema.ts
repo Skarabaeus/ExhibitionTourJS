@@ -37,6 +37,8 @@ export interface ArtworkInput {
   /** Image size in meters. If h is omitted it is derived from the image aspect ratio. */
   size: { w: number; h?: number };
   wall: WallId;
+  /** Id of the level (floor) the artwork hangs on. Required when there is more than one level. */
+  level?: string;
   /** Horizontal offset from the wall's center in meters; positive = right when facing the wall. */
   position?: number;
   /** Height of the artwork's center above the floor in meters. */
@@ -90,9 +92,29 @@ export interface RoomInput {
   floor?: 'oak' | 'concrete';
 }
 
+/**
+ * A floor of the building. Every level has the room's shape and size; it may
+ * change the look (e.g. to match a theme) and has its own guided walk.
+ */
+export interface LevelInput {
+  id: string;
+  /** E.g. "Ground floor — Landscapes". */
+  title?: string;
+  /** Short name for the level button on the map, e.g. "0", "1", "EG". Default: 1, 2, 3… */
+  label?: string;
+  /** Overrides room.wallColor on this level. */
+  wallColor?: string;
+  /** Overrides room.floor on this level. */
+  floor?: 'oak' | 'concrete';
+  /** Guided-walk order on this level. Default: the level's works in `tour` (or `artworks`) order. */
+  tour?: string[];
+}
+
 export interface ExhibitionInput {
   title?: string;
   room?: RoomInput;
+  /** Floors, bottom first. Omit for a single-room exhibition. */
+  levels?: LevelInput[];
   artworks: ArtworkInput[];
   /** Order of the guided walk as artwork ids. Defaults to the order of `artworks`. */
   tour?: string[];
@@ -113,7 +135,8 @@ export interface Passepartout {
   bevel: boolean;
 }
 
-export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | 'position' | 'height'> {
+export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | 'position' | 'height' | 'level'> {
+  level: string;
   position: number;
   height: number;
   frame: Frame | null;
@@ -137,11 +160,24 @@ export interface Room {
   floor: 'oak' | 'concrete';
 }
 
+export interface Level {
+  id: string;
+  title: string;
+  label: string;
+  /** The exhibition's room with this level's look applied. */
+  room: Room;
+  /** Artwork ids in guided-walk order on this level. */
+  tour: string[];
+}
+
 export interface Exhibition {
   title: string;
+  /** The shared floor plan (the first level's look). */
   room: Room;
+  /** At least one; a single-room exhibition has one level with id "main". */
+  levels: Level[];
   artworks: Artwork[];
-  /** Artwork ids in guided-walk order. */
+  /** Artwork ids in guided-walk order, level by level. */
   tour: string[];
 }
 
@@ -265,18 +301,31 @@ export function normalizeExhibition(input: ExhibitionInput): Exhibition {
   };
   const walls = roomWalls(room);
 
+  const levelInputs: LevelInput[] = input.levels?.length ? input.levels : [{ id: 'main' }];
+  const levelIds = new Set<string>();
+  for (const [i, l] of levelInputs.entries()) {
+    if (!l?.id) throw new Error(`levels[${i}] is missing an id`);
+    if (levelIds.has(l.id)) throw new Error(`duplicate level id "${l.id}"`);
+    levelIds.add(l.id);
+  }
+  const multiLevel = levelInputs.length > 1;
+
   const seen = new Set<string>();
   const artworks = input.artworks.map((a, i): Artwork => {
     if (!a.id) throw new Error(`artworks[${i}] is missing an id`);
     if (seen.has(a.id)) throw new Error(`duplicate artwork id "${a.id}"`);
     seen.add(a.id);
     if (!a.src) throw new Error(`artwork "${a.id}" is missing src`);
+    const level = a.level ?? (multiLevel ? undefined : levelInputs[0].id);
+    if (level === undefined) throw new Error(`artwork "${a.id}" needs a level (one of ${[...levelIds].join(', ')})`);
+    if (!levelIds.has(level)) throw new Error(`artwork "${a.id}": level must be one of ${[...levelIds].join(', ')}`);
     if (!walls.includes(a.wall)) throw new Error(`artwork "${a.id}": wall must be one of ${walls.join(', ')}`);
     positive(a.size?.w, NaN, `artwork "${a.id}" size.w`);
     if (a.size.h !== undefined) positive(a.size.h, NaN, `artwork "${a.id}" size.h`);
 
     return {
       ...a,
+      level,
       position: a.position ?? 0,
       height: positive(a.height, 1.55, `artwork "${a.id}" height`),
       frame: normalizeFrame(a.frame, a.id),
@@ -290,11 +339,30 @@ export function normalizeExhibition(input: ExhibitionInput): Exhibition {
     };
   });
 
-  const tour = input.tour ?? artworks.map((a) => a.id);
-  for (const id of tour) {
-    if (!seen.has(id)) throw new Error(`tour references unknown artwork id "${id}"`);
-  }
-  if (new Set(tour).size !== tour.length) throw new Error('tour contains duplicate artwork ids');
+  const fullTour = input.tour ?? artworks.map((a) => a.id);
+  checkTour(fullTour, seen, 'tour');
+  const levelOf = new Map(artworks.map((a) => [a.id, a.level]));
 
-  return { title: input.title ?? '', room, artworks, tour };
+  const levels = levelInputs.map((l, i): Level => {
+    const tour = l.tour ?? fullTour.filter((id) => levelOf.get(id) === l.id);
+    checkTour(tour, seen, `level "${l.id}" tour`);
+    const stray = tour.find((id) => levelOf.get(id) !== l.id);
+    if (stray) throw new Error(`level "${l.id}" tour: artwork "${stray}" hangs on level "${levelOf.get(stray)}"`);
+    return {
+      id: l.id,
+      title: l.title ?? '',
+      label: l.label ?? String(i + 1),
+      room: { ...room, wallColor: l.wallColor ?? room.wallColor, floor: l.floor ?? room.floor },
+      tour,
+    };
+  });
+
+  return { title: input.title ?? '', room, levels, artworks, tour: levels.flatMap((l) => l.tour) };
+}
+
+function checkTour(tour: string[], ids: Set<string>, field: string) {
+  for (const id of tour) {
+    if (!ids.has(id)) throw new Error(`${field} references unknown artwork id "${id}"`);
+  }
+  if (new Set(tour).size !== tour.length) throw new Error(`${field} contains duplicate artwork ids`);
 }

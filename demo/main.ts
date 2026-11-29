@@ -19,10 +19,11 @@ const HELP = {
 const tour = new ExhibitionTour(el);
 
 el.addEventListener('stop-change', (e) => {
-  const { index, total, artwork } = (e as CustomEvent<StopChangeDetail>).detail;
-  $('count').textContent = index === 0 ? 'Entrance' : `${index} / ${total - 1}`;
-  prevBtn.disabled = index === 0;
-  nextBtn.disabled = index === total - 1;
+  const { index, total, artwork, level, levels } = (e as CustomEvent<StopChangeDetail>).detail;
+  const start = levels > 1 ? `Level ${tour.levels[level].label}` : 'Entrance';
+  $('count').textContent = index === 0 ? start : `${index} / ${total - 1}`;
+  prevBtn.disabled = index === 0 && level === 0;
+  nextBtn.disabled = index === total - 1 && level === levels - 1;
   $('label').classList.add('hidden');
   if (artwork) {
     $('label-title').textContent = artwork.title ?? artwork.id;

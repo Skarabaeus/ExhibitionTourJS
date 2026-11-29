@@ -7,6 +7,18 @@
     "shape": "circle",
     "radius": 8
   },
+  "levels": [
+    {
+      "id": "landscapes",
+      "title": "Landscapes"
+    },
+    {
+      "id": "abstraction",
+      "title": "Abstraction",
+      "wallColor": "#e6e8ea",
+      "floor": "concrete"
+    }
+  ],
   "tour": [
     "harbor-small",
     "forest",
@@ -19,6 +31,7 @@
   "artworks": [
     {
       "id": "harbor",
+      "level": "landscapes",
       "src": "/art/harbor.svg",
       "size": {
         "w": 1
@@ -65,6 +78,7 @@
     },
     {
       "id": "ochre",
+      "level": "abstraction",
       "src": "/art/ochre.svg",
       "size": {
         "w": 0.9
@@ -100,6 +114,7 @@
     },
     {
       "id": "bloom",
+      "level": "abstraction",
       "src": "/art/bloom.svg",
       "size": {
         "w": 0.7
@@ -132,6 +147,7 @@
     },
     {
       "id": "dunes",
+      "level": "landscapes",
       "src": "/art/dunes.svg",
       "size": {
         "w": 1.6
@@ -162,6 +178,7 @@
     },
     {
       "id": "grid",
+      "level": "abstraction",
       "src": "/art/grid.svg",
       "size": {
         "w": 0.55
@@ -204,6 +221,7 @@
     },
     {
       "id": "forest",
+      "level": "landscapes",
       "src": "/art/forest.svg",
       "size": {
         "w": 0.6
@@ -232,6 +250,7 @@
     },
     {
       "id": "harbor-small",
+      "level": "landscapes",
       "src": "/art/harbor.svg",
       "size": {
         "w": 0.45

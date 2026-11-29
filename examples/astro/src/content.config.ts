@@ -5,7 +5,7 @@ import { z } from 'astro/zod';
 /**
  * Two collections:
  *  - artworks:    one Markdown file per work. Frontmatter = facts, body = description.
- *  - exhibitions: a room plus a hanging list. Where and how a work hangs
+ *  - exhibitions: a room (optionally over several levels) plus a hanging list. Where and how a work hangs
  *                 (wall, frame, passepartout) belongs to the exhibition, so the
  *                 same work can hang differently in another show.
  */
@@ -67,10 +67,25 @@ const exhibitions = defineCollection({
           .optional(),
       })
       .default({}),
-    /** Hanging order = guided tour order. */
+    /** Floors with the room's shape, bottom first; each can have its own theme and look. */
+    levels: z
+      .array(
+        z.object({
+          id: z.string(),
+          title: z.string().optional(),
+          /** Short name on the map's level button, e.g. "0" or "EG". */
+          label: z.string().optional(),
+          wallColor: z.string().optional(),
+          floor: z.enum(['oak', 'concrete']).optional(),
+        }),
+      )
+      .optional(),
+    /** Hanging order = guided tour order (per level). */
     hang: z.array(
       z.object({
         artwork: reference('artworks'),
+        /** Level id; required when the exhibition has levels. */
+        level: z.string().optional(),
         /** Depends on room.shape: north | south | east | west (+ inner-* in an L), wall (circle), outer | inner (ring). Checked when the tour loads. */
         wall: z.string(),
         position: z.number().default(0),

@@ -28,9 +28,20 @@ export const MINIMAP_CSS = /* css */ `
 .et-map-toggle:hover { background: rgb(255 255 255 / 0.12); }
 .et-map-toggle:focus-visible { outline: 2px solid var(--et-focus, #9cf); }
 .et-map-toggle svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
-.et-map.et-collapsed .et-map-plan { display: none; }
+.et-map.et-collapsed .et-map-body { display: none; }
 .et-map.et-collapsed .et-map-toggle svg { transform: rotate(180deg); }
-.et-map-plan { display: block; margin-top: 6px; overflow: visible; }
+.et-map-body { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
+.et-map-plan { display: block; flex: none; overflow: visible; }
+.et-map-levels { display: flex; flex-direction: column; gap: 3px; flex: none; }
+.et-map-levels[hidden] { display: none; }
+.et-map-level {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 26px; height: 26px; border-radius: 6px;
+  display: grid; place-items: center; color: inherit; font: 600 12px/1 var(--et-font, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums; background: rgb(255 255 255 / 0.06);
+}
+.et-map-level:hover { background: rgb(255 255 255 / 0.14); }
+.et-map-level:focus-visible { outline: 2px solid var(--et-focus, #9cf); }
+.et-map-level[aria-pressed='true'] { background: var(--_accent); color: #1a1a1a; cursor: default; }
 
 .et-map-floor { fill: var(--_floor); fill-rule: evenodd; stroke: var(--_wall); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .et-map-art { cursor: pointer; }

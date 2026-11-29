@@ -7,6 +7,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.6;
 /** Half-angle of the view cone. */
 const CONE = (35 * Math.PI) / 180;
+/** Width of the level buttons column plus its gap, in px (see .et-map-level). */
+const LEVEL_COLUMN = 26 + 6;
 
 export interface MinimapArtwork {
   id: string;
@@ -28,6 +30,13 @@ export interface MinimapOptions {
   /** Start collapsed to just the header. Default false. */
   collapsed?: boolean;
   onSelect?: (artworkId: string) => void;
+  /** A level button was pressed. */
+  onLevel?: (index: number) => void;
+}
+
+export interface MinimapLevel {
+  label: string;
+  title: string;
 }
 
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}) {
@@ -65,6 +74,8 @@ export function floorPath(room: Room): string {
  */
 export class Minimap {
   readonly element: HTMLDivElement;
+  private readonly body: HTMLDivElement;
+  private readonly levels: HTMLDivElement;
   private readonly plan: SVGSVGElement;
   private readonly title: HTMLSpanElement;
   private readonly toggle: HTMLButtonElement;
@@ -73,6 +84,7 @@ export class Minimap {
   private readonly you: SVGGElement;
   private readonly size: number;
   private marks = new Map<string, SVGGElement>();
+  private levelButtons: HTMLButtonElement[] = [];
   private current: string | null = null;
   private last = { x: NaN, z: NaN, yaw: NaN };
 
@@ -112,7 +124,15 @@ export class Minimap {
     this.you = svg('g', { class: 'et-map-you', 'aria-hidden': 'true' });
     this.plan.append(this.floor, this.arts, this.you);
 
-    this.element.append(head, this.plan);
+    this.levels = document.createElement('div');
+    this.levels.className = 'et-map-levels';
+    this.levels.setAttribute('role', 'group');
+    this.levels.setAttribute('aria-label', 'Levels');
+    this.body = document.createElement('div');
+    this.body.className = 'et-map-body';
+    this.body.append(this.levels, this.plan);
+
+    this.element.append(head, this.body);
     parent.append(this.element);
     this.setCollapsed(opts.collapsed ?? false);
   }
@@ -133,8 +153,6 @@ export class Minimap {
     const scale = this.size / Math.max(w, d); // px per meter
     this.plan.setAttribute('viewBox', `${-w / 2} ${-d / 2} ${w} ${d}`);
     this.plan.setAttribute('width', String(Math.round(w * scale)));
-    // Long titles ellipsize instead of widening the panel.
-    this.title.parentElement!.style.width = `${Math.round(w * scale)}px`;
     this.plan.setAttribute('height', String(Math.round(d * scale)));
     this.plan.setAttribute('aria-label', `Floor plan${title ? ` of ${title}` : ''}`);
     this.title.textContent = title || 'Map';
@@ -169,6 +187,36 @@ export class Minimap {
     this.setCurrent(current);
     this.last = { x: NaN, z: NaN, yaw: NaN };
     this.element.hidden = false;
+    this.fitHeader();
+  }
+
+  /** Level buttons (shown from two levels up), bottom level first. */
+  setLevels(levels: readonly MinimapLevel[]) {
+    this.levelButtons = levels.map((level, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'et-map-level';
+      btn.textContent = level.label;
+      const name = level.title || `Level ${level.label}`;
+      btn.title = name;
+      btn.setAttribute('aria-label', `Go to ${name}`);
+      btn.addEventListener('click', () => this.opts.onLevel?.(i));
+      return btn;
+    });
+    // Top floor at the top, like a lift panel.
+    this.levels.replaceChildren(...[...this.levelButtons].reverse());
+    this.levels.hidden = levels.length < 2;
+    this.fitHeader();
+  }
+
+  setLevel(index: number) {
+    this.levelButtons.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === index)));
+  }
+
+  /** Long titles ellipsize instead of widening the panel. */
+  private fitHeader() {
+    const planW = Number(this.plan.getAttribute('width')) || 0;
+    const levelsW = this.levels.hidden ? 0 : LEVEL_COLUMN;
+    this.title.parentElement!.style.width = `${planW + levelsW}px`;
   }
 
   /** Highlights the artwork the visitor is at or walking to. */

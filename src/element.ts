@@ -86,7 +86,7 @@ function webglAvailable(): boolean {
  * hidden once the 3D view runs, and shown as the fallback when WebGL is missing.
  *
  * Events bubble from the element: artwork-click, stop-change, stop-arrive,
- * mode-change, lightbox-open, lightbox-close, and `ready` once loaded.
+ * mode-change, level-change, lightbox-open, lightbox-close, and `ready` once loaded.
  *
  * Styling: CSS custom properties (--et-height, --et-background, --et-ui-bg,
  * --et-ui-fg, --et-font, --et-focus, --et-lightbox-*, --et-map-*), and
@@ -170,7 +170,9 @@ export class ExhibitionTourElement extends HTMLElement {
 
   next() { this._tour?.next(); }
   prev() { this._tour?.prev(); }
-  goToArtwork(id: string) { this._tour?.goToArtwork(id); }
+  goToArtwork(id: string) { void this._tour?.goToArtwork(id); }
+  /** Level index (0 = bottom) or id. */
+  goToLevel(level: number | string) { void this._tour?.goToLevel(level); }
   openArtwork(id: string) {
     if (this._tour) this._tour.openArtwork(id);
     else this.fallbackLightbox?.open(id);
@@ -332,10 +334,11 @@ export class ExhibitionTourElement extends HTMLElement {
   private onFullscreenChange = () => this.applyTouchAction();
 
   private onStopChange = (e: Event) => {
-    const { index, total, artwork } = (e as CustomEvent<StopChangeDetail>).detail;
-    this.ui.count.textContent = index === 0 ? 'Entrance' : `${index} / ${total - 1}`;
-    this.ui.prev.disabled = index === 0;
-    this.ui.next.disabled = index === total - 1;
+    const { index, total, artwork, level, levels } = (e as CustomEvent<StopChangeDetail>).detail;
+    const start = levels > 1 ? `Level ${this._tour?.levels[level]?.label ?? level + 1}` : 'Entrance';
+    this.ui.count.textContent = index === 0 ? start : `${index} / ${total - 1}`;
+    this.ui.prev.disabled = index === 0 && level === 0;
+    this.ui.next.disabled = index === total - 1 && level === levels - 1;
     this.ui.label.classList.add('hidden');
     if (artwork) {
       this.ui.title.textContent = artwork.title ?? artwork.id;

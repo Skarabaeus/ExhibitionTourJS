@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { normalizeExhibition, type Artwork, type Exhibition, type ExhibitionInput } from './data/schema';
+import { normalizeExhibition, type Artwork, type Exhibition, type ExhibitionInput, type Level } from './data/schema';
 import { buildArtwork, type ArtworkObject } from './scene/Artwork';
 import { buildAmbient, buildSpotlight, DEFAULT_LIGHTING, type LightingOptions } from './scene/Lighting';
 import { buildRoom, type RoomObject } from './scene/Room';
@@ -57,10 +57,22 @@ export interface ArtworkClickDetail {
 }
 
 export interface StopChangeDetail {
+  /** Stop on the current level: 0 = where you arrive, 1..n = artworks. */
   index: number;
+  /** Stops on the current level. */
   total: number;
   /** null for the entrance overview. */
   artwork: Artwork | null;
+  /** Index of the current level (0 = bottom). */
+  level: number;
+  /** Number of levels. */
+  levels: number;
+}
+
+export interface LevelChangeDetail {
+  index: number;
+  total: number;
+  level: Level;
 }
 
 export interface ModeChangeDetail {
@@ -80,6 +92,7 @@ const MAX_STANDOFF = 0.04;
  *   `stop-change`   CustomEvent<StopChangeDetail>   (walk to a new stop begins)
  *   `stop-arrive`   CustomEvent<StopChangeDetail>   (camera reached the stop)
  *   `mode-change`   CustomEvent<ModeChangeDetail>
+ *   `level-change`  CustomEvent<LevelChangeDetail>  (a level was entered, also after load)
  *   `lightbox-open` / `lightbox-close`  CustomEvent<LightboxDetail>
  */
 export class ExhibitionTour {
@@ -101,6 +114,12 @@ export class ExhibitionTour {
   private pointer = new THREE.Vector2();
   private downAt: { x: number; y: number } | null = null;
   private textureLoader = new THREE.TextureLoader();
+  /** Picture textures by src, loaded level by level and kept while the exhibition is loaded. */
+  private textures = new Map<string, Promise<THREE.Texture>>();
+  private _levelIndex = 0;
+  /** Bumped by every load / level change, so a stale one stops when it resumes. */
+  private levelToken = 0;
+  private switching = false;
   private readonly lighting: LightingOptions;
   private readonly reducedMotion: boolean;
   private readonly lightbox: Lightbox | null;
@@ -168,7 +187,11 @@ export class ExhibitionTour {
 
     const map = options.map ?? true;
     this.map = map
-      ? new Minimap(container, { ...(map === true ? {} : map), onSelect: (id) => this.goToArtwork(id) })
+      ? new Minimap(container, {
+          ...(map === true ? {} : map),
+          onSelect: (id) => void this.goToArtwork(id),
+          onLevel: (i) => void this.goToLevel(i),
+        })
       : null;
 
     this.renderer.setAnimationLoop(this.tick);
@@ -176,56 +199,53 @@ export class ExhibitionTour {
 
   async load(input: ExhibitionInput): Promise<void> {
     const exhibition = normalizeExhibition(input);
-    const textures = await Promise.all(exhibition.artworks.map((a) => this.loadTexture(a.src)));
-    if (this.disposed) {
-      textures.forEach((t) => t.dispose());
+    const token = ++this.levelToken;
+    const previous = this.textures;
+    this.textures = new Map();
+    const textures = await this.texturesFor(exhibition, exhibition.levels[0]);
+    if (this.disposed || token !== this.levelToken) {
+      disposeTextures(previous);
       return;
     }
-    this.clearContent();
     this.exhibition = exhibition;
-
-    const room = buildRoom(exhibition.room);
-    this.room = room;
-    this.content.add(room.group);
-    this.content.add(buildAmbient(exhibition.room, room.shape));
-
-    const mapArtworks: MinimapArtwork[] = [];
-    exhibition.artworks.forEach((data, i) => {
-      const art = buildArtwork(data, textures[i]);
-      const placement = room.shape.place(data.wall, data.position, data.height, art.outerW);
-      if (placement.standoff > MAX_STANDOFF) {
-        console.warn(
-          `exhibition-tour: artwork "${data.id}" is too wide for its curved wall "${data.wall}"` +
-            (Number.isFinite(placement.standoff) ? ` (stands ${Math.round(placement.standoff * 100)} cm off it)` : ''),
-        );
-      }
-      art.group.position.copy(placement.position).addScaledVector(placement.normal, WALL_GAP);
-      art.group.rotation.y = placement.rotationY;
-      this.content.add(art.group);
-      this.artworks.push(art);
-      const right = { x: Math.cos(placement.rotationY), z: -Math.sin(placement.rotationY) };
-      const half = art.outerW / 2;
-      const { x, z } = placement.position;
-      mapArtworks.push({
-        id: data.id,
-        label: [data.title ?? data.id, data.artist].filter(Boolean).join(', '),
-        a: [x - right.x * half, z - right.z * half],
-        b: [x + right.x * half, z + right.z * half],
-      });
-
-      const spot = buildSpotlight(art, placement, exhibition.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
-      this.content.add(spot, spot.target);
-    });
-
-    this.map?.setPlan({ room: exhibition.room, title: exhibition.title, artworks: mapArtworks });
-    this.setupNavigation(exhibition);
-    this.lightbox?.setItems(
-      exhibition.tour.map((id) => exhibition.artworks.find((a) => a.id === id)!),
-    );
-    this.dirty = true;
+    this.switching = false;
+    this.renderer.domElement.style.opacity = '';
+    this.map?.setLevels(exhibition.levels);
+    this.showLevel(0, textures, 'start');
+    disposeTextures(previous);
   }
 
-  /* ---------------- lightbox API ---------------- */
+  /* ---------------- levels API ---------------- */
+
+  get levels(): readonly Level[] {
+    return this.exhibition?.levels ?? [];
+  }
+
+  /** Index of the level the visitor is on (0 = bottom). */
+  get levelIndex() {
+    return this._levelIndex;
+  }
+
+  /**
+   * Moves to another level (by index or id). You arrive at its start, or at its
+   * last stop with `at: 'end'` (walking backwards through the tour).
+   */
+  async goToLevel(level: number | string, opts: { at?: 'start' | 'end' } = {}): Promise<void> {
+    const ex = this.exhibition;
+    if (!ex) return;
+    const index = typeof level === 'number' ? level : ex.levels.findIndex((l) => l.id === level);
+    if (!ex.levels[index]) throw new Error(`exhibition-tour: unknown level "${level}"`);
+    if (index === this._levelIndex && !this.switching) return;
+    const token = ++this.levelToken;
+    this.switching = true;
+    const [textures] = await Promise.all([this.texturesFor(ex, ex.levels[index]), this.fade(0)]);
+    if (this.disposed || token !== this.levelToken) return;
+    this.showLevel(index, textures, opts.at ?? 'start');
+    await this.fade(1);
+    if (token === this.levelToken) this.switching = false;
+  }
+
+    /* ---------------- lightbox API ---------------- */
 
   /** Opens the fullscreen detail view (no-op when `lightbox: false`). */
   openArtwork(id: string) {
@@ -261,24 +281,32 @@ export class ExhibitionTour {
     this.emit<ModeChangeDetail>('mode-change', { mode });
   }
 
+  /** Next stop; from the last stop of a level, up to the next level. */
   next() {
     this.ensureGuided();
     this.guided?.next();
   }
 
+  /** Previous stop; from the start of a level, back down to the end of the one below. */
   prev() {
     this.ensureGuided();
     this.guided?.prev();
   }
 
-  /** 0 = entrance, 1..n = artworks in tour order. */
+  /** Stop on the current level: 0 = entrance, 1..n = artworks in tour order. */
   goToStop(index: number) {
     this.ensureGuided();
     this.guided?.goTo(index);
   }
 
-  /** Walks to an artwork. Works in both modes; free mode stays free afterwards. */
-  goToArtwork(id: string) {
+  /** Walks to an artwork, changing level if needed. Works in both modes; free mode stays free afterwards. */
+  async goToArtwork(id: string) {
+    const level = this.exhibition?.levels.findIndex((l) => l.tour.includes(id)) ?? -1;
+    if (level < 0) return;
+    if (level !== this._levelIndex) {
+      await this.goToLevel(level);
+      if (this._levelIndex !== level) return;
+    }
     const i = this.guided?.getStops().findIndex((s) => s.artwork?.id === id) ?? -1;
     if (i >= 0) this.guided!.goTo(i);
   }
@@ -289,11 +317,12 @@ export class ExhibitionTour {
 
   get stops(): StopChangeDetail[] {
     const stops = this.guided?.getStops() ?? [];
-    return stops.map((s, index) => ({ index, total: stops.length, artwork: s.artwork }));
+    return stops.map((s, index) => this.stopDetail(index, s));
   }
 
   dispose() {
     this.disposed = true;
+    this.levelToken++;
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
     const canvas = this.renderer.domElement;
@@ -306,6 +335,7 @@ export class ExhibitionTour {
     this.guided?.dispose();
     this.free?.dispose();
     this.clearContent();
+    disposeTextures(this.textures);
     this.scene.environment?.dispose();
     this.renderer.dispose();
     canvas.remove();
@@ -323,7 +353,91 @@ export class ExhibitionTour {
     if (this._mode !== 'guided') this.setMode('guided');
   }
 
-  private setupNavigation(exhibition: Exhibition) {
+  /** Builds one level: room, its artworks, navigation, map and lightbox items. */
+  private showLevel(index: number, textures: THREE.Texture[], at: 'start' | 'end') {
+    const ex = this.exhibition!;
+    const level = ex.levels[index];
+    this.clearContent();
+    this._levelIndex = index;
+
+    const room = buildRoom(level.room);
+    this.room = room;
+    this.content.add(room.group);
+    this.content.add(buildAmbient(level.room, room.shape));
+
+    const mapArtworks: MinimapArtwork[] = [];
+    levelArtworks(ex, level).forEach((data, i) => {
+      const art = buildArtwork(data, textures[i]);
+      const placement = room.shape.place(data.wall, data.position, data.height, art.outerW);
+      if (placement.standoff > MAX_STANDOFF) {
+        console.warn(
+          `exhibition-tour: artwork "${data.id}" is too wide for its curved wall "${data.wall}"` +
+            (Number.isFinite(placement.standoff) ? ` (stands ${Math.round(placement.standoff * 100)} cm off it)` : ''),
+        );
+      }
+      art.group.position.copy(placement.position).addScaledVector(placement.normal, WALL_GAP);
+      art.group.rotation.y = placement.rotationY;
+      this.content.add(art.group);
+      this.artworks.push(art);
+      const right = { x: Math.cos(placement.rotationY), z: -Math.sin(placement.rotationY) };
+      const half = art.outerW / 2;
+      const { x, z } = placement.position;
+      mapArtworks.push({
+        id: data.id,
+        label: [data.title ?? data.id, data.artist].filter(Boolean).join(', '),
+        a: [x - right.x * half, z - right.z * half],
+        b: [x + right.x * half, z + right.z * half],
+      });
+
+      const spot = buildSpotlight(art, placement, level.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
+      this.content.add(spot, spot.target);
+    });
+
+    const multi = ex.levels.length > 1;
+    this.map?.setPlan({
+      room: level.room,
+      title: multi ? level.title || `Level ${level.label}` : ex.title,
+      artworks: mapArtworks,
+    });
+    this.map?.setLevel(index);
+    this.emit<LevelChangeDetail>('level-change', { index, total: ex.levels.length, level });
+    this.setupNavigation(level, at);
+    this.lightbox?.setItems(level.tour.map((id) => ex.artworks.find((a) => a.id === id)!));
+    this.dirty = true;
+
+    // Warm up the neighbouring levels' pictures.
+    for (const n of [index + 1, index - 1]) if (ex.levels[n]) void this.texturesFor(ex, ex.levels[n]);
+  }
+
+  /** Textures for a level's artworks, in `levelArtworks` order. */
+  private texturesFor(ex: Exhibition, level: Level): Promise<THREE.Texture[]> {
+    return Promise.all(
+      levelArtworks(ex, level).map((a) => {
+        let tex = this.textures.get(a.src);
+        if (!tex) this.textures.set(a.src, (tex = this.loadTexture(a.src)));
+        return tex;
+      }),
+    );
+  }
+
+  private fade(opacity: 0 | 1): Promise<void> {
+    const style = this.renderer.domElement.style;
+    if (this.reducedMotion) {
+      style.opacity = '';
+      return Promise.resolve();
+    }
+    style.transition = 'opacity 0.3s ease';
+    style.opacity = String(opacity);
+    return new Promise((resolve) => setTimeout(resolve, 300));
+  }
+
+  private onEdge = (direction: 1 | -1) => {
+    if (this.switching) return;
+    const target = this._levelIndex + direction;
+    if (this.exhibition?.levels[target]) void this.goToLevel(target, { at: direction > 0 ? 'start' : 'end' });
+  };
+
+  private setupNavigation(level: Level, at: 'start' | 'end') {
     const shape = this.room!.shape;
     this.guided?.dispose();
     this.free?.dispose();
@@ -337,7 +451,8 @@ export class ExhibitionTour {
       lookSensitivity: 0.003,
       wheelAllowed: this.wheelAllowed,
     });
-    guided.setStops(this.buildStops(exhibition), false);
+    guided.setStops(this.buildStops(level), false);
+    guided.onEdge = this.onEdge;
     guided.onStopChange = (index, stop) => {
       this.map?.setCurrent(stop.artwork?.id ?? null);
       this.emit<StopChangeDetail>('stop-change', this.stopDetail(index, stop));
@@ -361,16 +476,22 @@ export class ExhibitionTour {
     this.free = free;
     guided.enabled = this._mode === 'guided';
     free.enabled = this._mode === 'free';
-    guided.goTo(0, { instant: true });
+    guided.goTo(at === 'end' ? guided.count - 1 : 0, { instant: true });
     if (this._mode === 'free') free.syncFromCamera();
   }
 
-  private buildStops(exhibition: Exhibition): Stop[] {
-    return this.room ? computeStops(this.room, this.artworks, exhibition.tour, this.camera) : [];
+  private buildStops(level: Level): Stop[] {
+    return this.room ? computeStops(this.room, this.artworks, level.tour, this.camera) : [];
   }
 
   private stopDetail(index: number, stop: Stop): StopChangeDetail {
-    return { index, total: this.guided?.count ?? 0, artwork: stop.artwork };
+    return {
+      index,
+      total: this.guided?.count ?? 0,
+      artwork: stop.artwork,
+      level: this._levelIndex,
+      levels: this.exhibition?.levels.length ?? 1,
+    };
   }
 
   private emit<T>(type: string, detail: T) {
@@ -403,11 +524,8 @@ export class ExhibitionTour {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
         const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) {
-          // Picture textures are per-artwork; shared procedural textures are kept.
-          if (o.name === 'picture') m.map?.dispose();
-          m.dispose();
-        }
+        // Picture textures live in `this.textures`; procedural ones are shared.
+        for (const m of mats) m.dispose();
       }
       if (o instanceof THREE.SpotLight) o.shadow.map?.dispose();
     });
@@ -423,7 +541,8 @@ export class ExhibitionTour {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // Viewing distances depend on the aspect ratio (portrait phones stand further back).
-    if (this.exhibition && this.guided) this.guided.setStops(this.buildStops(this.exhibition), this._mode === 'guided');
+    const level = this.exhibition?.levels[this._levelIndex];
+    if (level && this.guided) this.guided.setStops(this.buildStops(level), this._mode === 'guided');
     this.dirty = true;
   }
 
@@ -485,4 +604,13 @@ export class ExhibitionTour {
     if (this.downAt) return;
     this.renderer.domElement.style.cursor = this.pick(e) ? 'pointer' : 'grab';
   };
+}
+
+function levelArtworks(ex: Exhibition, level: Level): Artwork[] {
+  return ex.artworks.filter((a) => a.level === level.id);
+}
+
+function disposeTextures(textures: Map<string, Promise<THREE.Texture>>) {
+  for (const tex of textures.values()) void tex.then((t) => t.dispose());
+  textures.clear();
 }

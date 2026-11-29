@@ -1,13 +1,17 @@
 {
   "title": "Spring Exhibition — Frame Study (round room)",
-  "intro": "The Frame Study on the single curved wall of a round room.",
+  "intro": "The Frame Study on the curved walls of two round floors.",
   "room": {"height": 3.6, "wallColor": "#f1eee8", "floor": "oak", "shape": "circle", "radius": 8},
+  "levels": [
+    { "id": "landscapes", "title": "Landscapes" },
+    { "id": "abstraction", "title": "Abstraction", "wallColor": "#e6e8ea", "floor": "concrete" }
+  ],
   "hang": [
-    {"artwork": "forest-line", "wall": "wall", "position": -15, "frame": {"preset": "walnut", "width": 0.06, "depth": 0.04}, "passepartout": {"width": 0.08, "color": "#f3efe4"}},
-    {"artwork": "grid-study", "wall": "wall", "position": -9, "frame": {"preset": "black", "width": 0.02}, "passepartout": {"width": {"top": 0.09, "right": 0.09, "bottom": 0.12, "left": 0.09}, "color": "#fbfaf7"}},
-    {"artwork": "harbor-at-dawn", "wall": "wall", "position": -3, "frame": {"preset": "oak", "width": 0.04}, "passepartout": {"width": 0.1, "color": "#f8f6f0", "bevel": true}},
-    {"artwork": "composition-in-ochre", "wall": "wall", "position": 3, "height": 1.6, "frame": {"preset": "white", "width": 0.025, "depth": 0.06}},
-    {"artwork": "dunes", "wall": "wall", "position": 9, "frame": {"preset": "none"}},
-    {"artwork": "night-bloom", "wall": "wall", "position": 15, "frame": {"preset": "gold", "width": 0.09, "depth": 0.045}, "passepartout": {"width": 0.06, "color": "#efe6d2"}}
+    {"artwork": "forest-line", "level": "landscapes", "wall": "wall", "position": -15, "frame": {"preset": "walnut", "width": 0.06, "depth": 0.04}, "passepartout": {"width": 0.08, "color": "#f3efe4"}},
+    {"artwork": "grid-study", "level": "abstraction", "wall": "wall", "position": -9, "frame": {"preset": "black", "width": 0.02}, "passepartout": {"width": {"top": 0.09, "right": 0.09, "bottom": 0.12, "left": 0.09}, "color": "#fbfaf7"}},
+    {"artwork": "harbor-at-dawn", "level": "landscapes", "wall": "wall", "position": -3, "frame": {"preset": "oak", "width": 0.04}, "passepartout": {"width": 0.1, "color": "#f8f6f0", "bevel": true}},
+    {"artwork": "composition-in-ochre", "level": "abstraction", "wall": "wall", "position": 3, "height": 1.6, "frame": {"preset": "white", "width": 0.025, "depth": 0.06}},
+    {"artwork": "dunes", "level": "landscapes", "wall": "wall", "position": 9, "frame": {"preset": "none"}},
+    {"artwork": "night-bloom", "level": "abstraction", "wall": "wall", "position": 15, "frame": {"preset": "gold", "width": 0.09, "depth": 0.045}, "passepartout": {"width": 0.06, "color": "#efe6d2"}}
   ]
 }

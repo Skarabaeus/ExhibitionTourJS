@@ -43,9 +43,15 @@ function createLShape(room: Room): RoomShape {
   );
 }
 
+/** Generated once per kind: building a floor texture is slow, and levels are rebuilt on every visit. */
+const floorTextures = new Map<Room['floor'], THREE.Texture>();
+
 function createMaterials(room: Room): RoomMaterials {
   const oak = room.floor === 'oak';
-  const floorMap = oak ? createPlankFloorTexture() : createConcreteTexture();
+  let base = floorTextures.get(room.floor);
+  if (!base) floorTextures.set(room.floor, (base = oak ? createPlankFloorTexture() : createConcreteTexture()));
+  // A clone shares the image (and GPU upload) but has its own repeat, which each shape sets.
+  const floorMap = base.clone();
   return {
     floorMap,
     floorTileSize: oak ? 1.2 : 3,

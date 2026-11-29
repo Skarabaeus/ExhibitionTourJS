@@ -5,6 +5,7 @@ export type {
   ArtworkClickDetail,
   StopChangeDetail,
   ModeChangeDetail,
+  LevelChangeDetail,
   NavigationMode,
   LightboxDetail,
 } from './ExhibitionTour';

@@ -25,9 +25,9 @@ No bundler? Use `dist/exhibition-tour.standalone.js` (Three.js included) in a `<
 | `map`      | floor plan with your position: `true` · `collapsed` · `false` | `true` (collapsed on narrow screens) |
 | `loading`  | `lazy` (starts when scrolled near) · `eager`    | `lazy`   |
 
-Methods: `next()`, `prev()`, `goToArtwork(id)`, `openArtwork(id)`, `setMode(mode)`, and `.tour` for the full API.
+Methods: `next()`, `prev()`, `goToArtwork(id)`, `goToLevel(indexOrId)`, `openArtwork(id)`, `setMode(mode)`, and `.tour` for the full API.
 
-Events (bubbling): `ready`, `stop-change`, `stop-arrive`, `artwork-click`, `mode-change`, `lightbox-open`, `lightbox-close`.
+Events (bubbling): `ready`, `stop-change`, `stop-arrive`, `artwork-click`, `mode-change`, `level-change`, `lightbox-open`, `lightbox-close`.
 
 Styling: `--et-height`, `--et-background`, `--et-ui-bg`, `--et-ui-fg`, `--et-font`, `--et-focus`, `--et-lightbox-bg|fg|muted|line|accent|font|panel-width`, `--et-map-bg|fg|floor|wall|art|accent|you`, plus `::part(label)`, `::part(controls)` and `::part(map)`.
 
@@ -97,9 +97,48 @@ Its walls are `north`, `south`, `east`, `west` (the two beside the notch are sho
 
 On the curved walls of `circle` and `ring`, `position` is meters along the wall from its north point, positive to the right when facing the wall (clockwise seen from above on the outer wall, counter-clockwise on the column). Flat frames sit with their edges touching a concave wall; on the convex column their edges stand off, and a console warning appears once that gap passes 4 cm (on a 6 m column that's a frame about 1.4 m wide). A ring corridor must be at least 2 m wide; guided walks follow its curve.
 
-The demo shows each shape: `/?room=l`, `/?room=circle`, `/?room=ring`.
+The demo shows each shape, hung over two levels: `/?room=l`, `/?room=circle`, `/?room=ring`.
 
-Frame presets: `oak`, `walnut`, `black`, `white`, `gold`, `none`. Profiles: `flat`, `classic`, `box`. A passepartout `width` can be one number or `{ top, right, bottom, left }`.
+### Levels
+
+A building with several floors: list them in `levels` (bottom first) and give every artwork a `level`. All levels share the room's shape and size; each can change the look to suit its theme and has its own guided walk.
+
+```jsonc
+"levels": [
+  { "id": "landscapes", "title": "Landscapes" },
+  { "id": "abstraction", "title": "Abstraction", "label": "2", "wallColor": "#e6e8ea", "floor": "concrete", "tour": ["grid", "ochre"] }
+],
+"artworks": [{ "id": "grid", "level": "abstraction", "wall": "west", … }]
+```
+
+- `title`: shown on the map; `label`: the map's level button (default 1, 2, 3…).
+- `wallColor`, `floor`: override the room's look on that level.
+- `tour`: the walk on that level; defaults to the level's works in the top-level `tour` (or `artworks`) order.
+
+One level is shown at a time. Visitors change level with the buttons on the map, by walking on past the last stop (or back before the first), or by clicking a work on another level. Pictures load per level, the neighbouring levels in the background. Without `levels` the exhibition is one room, as before.
+
+### Materials
+
+Surfaces come from a fixed set of presets: Three.js [`MeshStandardMaterial`](https://threejs.org/docs/#api/en/materials/MeshStandardMaterial)s with textures generated in code, so no image files are needed. They can't be swapped for custom Three.js materials through the JSON.
+
+| Where | Setting | Options |
+| --- | --- | --- |
+| Walls | `room.wallColor` / `levels[].wallColor` | any CSS color, matte finish (default `#f1eee8`) |
+| Floor | `room.floor` / `levels[].floor` | `oak` (planks, default) · `concrete` |
+| Ceiling, skirting | – | off-white, fixed |
+| Frame | `frame.preset` | see below |
+| Passepartout | `passepartout.color` | any CSS color (default `#f7f4ec`), optional bevelled core (`bevel`) |
+
+| Frame preset | Look | Default profile |
+| --- | --- | --- |
+| `oak` | light oak, visible grain | `flat` |
+| `walnut` | dark walnut, satin | `classic` |
+| `black` | black satin lacquer | `flat` |
+| `white` | white lacquer | `box` |
+| `gold` | polished gilt metal | `classic` |
+| `none` | no frame (the picture hangs bare, or on its passepartout) | – |
+
+Profiles (`frame.profile`): `flat` (modern strip, chamfered sight edge), `classic` (traditional moulding with bead and cove), `box` (deep shadow-gap frame). `frame.width` is the face width and `frame.depth` the distance from the wall, in meters. A passepartout `width` can be one number or `{ top, right, bottom, left }`.
 
 ## Development
 

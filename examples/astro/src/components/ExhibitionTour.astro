@@ -4,8 +4,8 @@
  *
  * Renders the <exhibition-tour> custom element with the exhibition data inlined
  * (no extra request) and a server-rendered list of the works inside it. That
- * list is what search engines and visitors without JavaScript/WebGL see; it is
- * hidden once the 3D room is running.
+ * list (grouped by level, if the exhibition has several) is what search engines
+ * and visitors without JavaScript/WebGL see; it is hidden once the 3D room is running.
  */
 import { Image } from 'astro:assets';
 import { getEntries, type CollectionEntry } from 'astro:content';
@@ -21,12 +21,22 @@ interface Props {
   wheel?: 'focus' | 'always' | 'never';
   /** 'eager' for tours at the top of the page. */
   loading?: 'lazy' | 'eager';
+  /** Floor-plan overlay. Default 'true' (collapsed on narrow screens). */
+  map?: 'true' | 'collapsed' | 'false';
   class?: string;
 }
 
-const { exhibition, height = '70vh', mode, controls, wheel, loading, class: className } = Astro.props;
+const { exhibition, height = '70vh', mode, controls, wheel, loading, map, class: className } = Astro.props;
 const data = await toExhibition(exhibition);
 const works = await getEntries(exhibition.data.hang.map((h) => h.artwork));
+const items = works.map((work, i) => ({ work, html: data.artworks[i].descriptionHtml, level: data.artworks[i].level }));
+// One group per level (bottom first); a single untitled group without levels.
+const groups = exhibition.data.levels?.length
+  ? exhibition.data.levels.map((l, i) => ({
+      title: l.title ?? `Level ${l.label ?? i + 1}`,
+      items: items.filter((it) => it.level === l.id),
+    }))
+  : [{ title: null, items }];
 ---
 
 <exhibition-tour
@@ -35,27 +45,35 @@ const works = await getEntries(exhibition.data.hang.map((h) => h.artwork));
   controls={controls}
   wheel={wheel}
   loading={loading}
+  map={map}
   style={`--et-height: ${height}`}
   aria-label={exhibition.data.title}
 >
   <script is:inline type="application/json" set:html={jsonForScript(data)} />
 
-  <ul class="et-fallback">
+  <div class="et-fallback">
     {
-      works.map((w, i) => (
-        <li>
-          <figure>
-            <Image src={w.data.image} alt={w.data.alt ?? w.data.title} width={480} />
-            <figcaption>
-              <strong>{w.data.title}</strong>
-              {w.data.artist && <span>{w.data.artist}{w.data.year && `, ${w.data.year}`}</span>}
-              {data.artworks[i].descriptionHtml && <div set:html={data.artworks[i].descriptionHtml} />}
-            </figcaption>
-          </figure>
-        </li>
+      groups.map((g) => (
+        <section>
+          {g.title && <h2>{g.title}</h2>}
+          <ul>
+            {g.items.map(({ work: w, html }) => (
+              <li>
+                <figure>
+                  <Image src={w.data.image} alt={w.data.alt ?? w.data.title} width={480} />
+                  <figcaption>
+                    <strong>{w.data.title}</strong>
+                    {w.data.artist && <span>{w.data.artist}{w.data.year && `, ${w.data.year}`}</span>}
+                    {html && <div set:html={html} />}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))
     }
-  </ul>
+  </div>
 </exhibition-tour>
 
 <script>
@@ -70,16 +88,21 @@ const works = await getEntries(exhibition.data.hang.map((h) => h.artwork));
   }
   /* Before the element upgrades (or without WebGL) show the list nicely. */
   .et-fallback {
-    list-style: none;
-    margin: 0;
     padding: 16px;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 20px;
     height: 100%;
     overflow: auto;
     box-sizing: border-box;
     color: #eee;
+  }
+  .et-fallback h2 { font-size: 16px; font-weight: 600; margin: 8px 0 12px; }
+  .et-fallback section + section { margin-top: 24px; }
+  .et-fallback ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
   }
   .et-fallback figure { margin: 0; }
   .et-fallback img { width: 100%; height: auto; display: block; }

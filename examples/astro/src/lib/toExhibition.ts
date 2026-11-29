@@ -20,7 +20,7 @@ async function imageUrl(image: ImageMetadata, width: number, quality: number): P
  * <exhibition-tour> expects. Runs at build time (or on the server).
  */
 export async function toExhibition(entry: CollectionEntry<'exhibitions'>): Promise<ExhibitionInput> {
-  const { title, room, hang } = entry.data;
+  const { title, room, levels, hang } = entry.data;
   const works = await getEntries(hang.map((h) => h.artwork));
 
   const usedIds = new Map<string, number>();
@@ -40,6 +40,7 @@ export async function toExhibition(entry: CollectionEntry<'exhibitions'>): Promi
         src: await imageUrl(a.image, TEXTURE_WIDTH, 82),
         fullSrc: await imageUrl(a.image, FULL_WIDTH, 90),
         size: { w: h.widthMeters ?? a.widthMeters },
+        level: h.level,
         wall: h.wall,
         position: h.position,
         height: h.height,
@@ -57,7 +58,7 @@ export async function toExhibition(entry: CollectionEntry<'exhibitions'>): Promi
     }),
   );
 
-  return { title, room, artworks };
+  return { title, room, levels, artworks };
 }
 
 /** JSON that is safe to embed inside a <script> element. */
