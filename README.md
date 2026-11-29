@@ -2,6 +2,8 @@
 
 A 3D gallery room built with Three.js: pictures hang on the walls in real frames and passepartouts, visitors walk from work to work, and a click opens a fullscreen detail view with text and links.
 
+![Demo room](demoroom.png)
+
 ## Usage
 
 ### Web component (any site)
