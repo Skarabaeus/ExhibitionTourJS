@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { normalizeExhibition, type Artwork, type Exhibition, type ExhibitionInput, type Level } from './data/schema';
 import { buildArtwork, type ArtworkObject } from './scene/Artwork';
-import { buildAmbient, buildSpotlight, DEFAULT_LIGHTING, type LightingOptions } from './scene/Lighting';
+import { buildAmbient, buildSpotlight, DEFAULT_LIGHTING, normalizePictureLight, type LightingOptions } from './scene/Lighting';
 import { buildRoom, type RoomObject } from './scene/Room';
 import { buildWallLabel } from './scene/WallLabel';
 import { FreeLook } from './navigation/FreeLook';
@@ -444,6 +444,7 @@ export class ExhibitionTour {
       const spot = buildSpotlight(art, placement, level.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
       this.content.add(spot, spot.target);
     });
+    for (const art of this.artworks) normalizePictureLight(art, this.content);
 
     const multi = ex.levels.length > 1;
     this.map?.setPlan({

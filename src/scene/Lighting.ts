@@ -62,3 +62,49 @@ export function buildSpotlight(
   spot.name = `spot-${art.data.id}`;
   return spot;
 }
+
+const LUMA = new THREE.Vector3(0.2126, 0.7152, 0.0722);
+const lum = (c: THREE.Color, k: number) => (c.r * LUMA.x + c.g * LUMA.y + c.b * LUMA.z) * k;
+
+/**
+ * Luminance of the diffuse light a white matte surface at `point` facing
+ * `normal` reflects, following three's shader math (shadows aside).
+ */
+function diffuseLightAt(root: THREE.Object3D, point: THREE.Vector3, normal: THREE.Vector3): number {
+  const pos = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const aim = new THREE.Vector3();
+  let sum = 0;
+  root.traverse((o) => {
+    if (!o.visible) return;
+    if (o instanceof THREE.HemisphereLight) {
+      o.getWorldPosition(dir).normalize();
+      const w = 0.5 * normal.dot(dir) + 0.5;
+      sum += lum(o.groundColor.clone().lerp(o.color, w), o.intensity);
+    } else if (o instanceof THREE.PointLight || o instanceof THREE.SpotLight) {
+      o.getWorldPosition(pos);
+      dir.subVectors(pos, point);
+      const d = dir.length();
+      dir.divideScalar(d);
+      let k = o.intensity * Math.max(normal.dot(dir), 0) / Math.max(Math.pow(d, o.decay), 0.01);
+      if (o.distance > 0) k *= Math.pow(THREE.MathUtils.clamp(1 - Math.pow(d / o.distance, 4), 0, 1), 2);
+      if (o instanceof THREE.SpotLight) {
+        aim.subVectors(pos, o.target.getWorldPosition(aim)).normalize();
+        const cone = Math.cos(o.angle);
+        const penumbra = Math.cos(o.angle * (1 - o.penumbra));
+        k *= THREE.MathUtils.smoothstep(dir.dot(aim), cone, penumbra);
+      }
+      sum += lum(o.color, k);
+    }
+  });
+  return sum / Math.PI;
+}
+
+/** Scales the picture's lighting so the light at its center shows the image's true colors. */
+export function normalizePictureLight(art: ArtworkObject, root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const center = art.picture.getWorldPosition(new THREE.Vector3());
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(art.picture.getWorldQuaternion(new THREE.Quaternion()));
+  const light = diffuseLightAt(root, center, normal);
+  (art.picture.material as THREE.Material).userData.lightNorm.value = light > 0 ? 1 / light : 1;
+}

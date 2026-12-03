@@ -20,6 +20,8 @@ export interface ArtworkObject {
    * wall (x, + = right when facing it) and up (y). Set once the label is hung.
    */
   label?: { x: number; y: number; w: number; h: number };
+  /** The image itself; see `normalizePictureLight`. */
+  picture: THREE.Mesh;
   /** Meshes that should respond to pointer picking. */
   pickables: THREE.Object3D[];
 }
@@ -68,8 +70,7 @@ export function buildArtwork(data: Artwork, texture: THREE.Texture): ArtworkObje
   const zFront = frame ? frame.depth * 0.3 : PANEL_DEPTH;
 
   // --- picture ---
-  const pictureMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85, metalness: 0 });
-  const picture = new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), pictureMat);
+  const picture = new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), pictureMaterial(texture));
   picture.position.set(imgX, imgY, zFront);
   picture.receiveShadow = true;
   picture.name = 'picture';
@@ -135,5 +136,29 @@ export function buildArtwork(data: Artwork, texture: THREE.Texture): ArtworkObje
     o.userData.artworkId = data.id;
   });
 
-  return { group, data, outerW, outerH, depth, pickables: [group] };
+  return { group, data, outerW, outerH, depth, picture, pickables: [group] };
+}
+
+/**
+ * The picture is lit like everything else (spot falloff, frame shadows), but
+ * only the light's brightness is applied, scaled by `lightNorm` so that full
+ * light shows the image's own colors — no tint from warm lights, no tone mapping.
+ */
+function pictureMaterial(texture: THREE.Texture): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, metalness: 0, envMapIntensity: 0 });
+  material.toneMapped = false;
+  const lightNorm = { value: 1 };
+  material.userData.lightNorm = lightNorm;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.lightNorm = lightNorm;
+    shader.fragmentShader = ('uniform float lightNorm;\n' + shader.fragmentShader)
+      // Light a white surface; the image is applied after lighting.
+      .replace('#include <map_fragment>', 'vec4 pictureTexel = texture2D( map, vMapUv );')
+      .replace(
+        '#include <opaque_fragment>',
+        `outgoingLight = pictureTexel.rgb * min( dot( totalDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) ) * lightNorm, 1.0 );
+        #include <opaque_fragment>`,
+      );
+  };
+  return material;
 }
