@@ -25,6 +25,7 @@ No bundler? Use `dist/exhibition-tour.standalone.js` (Three.js included) in a `<
 | `lightbox` | `false` disables the built-in detail view       | on       |
 | `wheel`    | `focus` (only after clicking in) · `always` · `never` | `focus` |
 | `map`      | floor plan with your position: `true` · `collapsed` · `false` | `true` (collapsed on narrow screens) |
+| `joystick` | thumbstick (bottom left) for walking in free mode: `true` · `false` | on touch screens |
 | `loading`  | `lazy` (starts when scrolled near) · `eager`    | `lazy`   |
 
 Methods: `next()`, `prev()`, `goToArtwork(id)`, `goToLevel(indexOrId)`, `openArtwork(id)`, `setMode(mode)`, and `.tour` for the full API.

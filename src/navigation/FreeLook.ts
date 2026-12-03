@@ -13,7 +13,7 @@ export interface FreeLookOptions {
 
 /**
  * Free walking: drag to look around, WASD / arrow keys to walk,
- * mouse wheel to step forward/back.
+ * mouse wheel or on-screen joystick (see setStick) to step forward/back.
  */
 export class FreeLook {
   enabled = false;
@@ -27,6 +27,8 @@ export class FreeLook {
   private lastX = 0;
   private lastY = 0;
   private wheelImpulse = 0;
+  private stickF = 0;
+  private stickR = 0;
   private readonly forward = new THREE.Vector3();
   private readonly right = new THREE.Vector3();
 
@@ -54,10 +56,20 @@ export class FreeLook {
     this.applyRotation();
   }
 
+  /**
+   * Analog walking input in [-1, 1], e.g. from a touch joystick. Not cleared
+   * by reset() or blur: the joystick owns it and sends 0 on release.
+   */
+  setStick(forward: number, right: number) {
+    this.stickF = forward;
+    this.stickR = right;
+    this.onChange();
+  }
+
   /** Advances movement; returns true if the camera changed. */
   update(dt: number): boolean {
     if (!this.enabled) return false;
-    let moveF = 0, moveR = 0;
+    let moveF = this.stickF, moveR = this.stickR;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveF += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveF -= 1;
     if (this.keys.has('KeyD')) moveR += 1;
@@ -78,7 +90,8 @@ export class FreeLook {
     this.forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this.right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const p = this.camera.position;
-    const len = Math.hypot(moveF, moveR) || 1;
+    // Caps diagonal key presses at full speed; analog stick input below 1 stays slower.
+    const len = Math.max(1, Math.hypot(moveF, moveR));
     p.addScaledVector(this.forward, (moveF / len) * this.opts.speed * dt + wheel);
     p.addScaledVector(this.right, (moveR / len) * this.opts.speed * dt);
     this.opts.constrain(p);

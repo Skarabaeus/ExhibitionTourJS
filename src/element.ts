@@ -45,7 +45,7 @@ button svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke
 :host([controls='minimal']) .mode, :host([controls='minimal']) .sep { display: none; }
 @media (max-width: 560px) {
   .label { max-width: calc(100% - 24px); bottom: 64px; }
-  .mode, .sep { display: none; }
+  .count { min-width: 48px; }
 }
 
 /* Fallback without WebGL: server-rendered light DOM, or a generated grid. */
@@ -80,6 +80,7 @@ function webglAvailable(): boolean {
  *   lightbox      "false" to disable the built-in detail view
  *   wheel         "focus" (default) | "always" | "never"
  *   map           "true" (default) | "collapsed" | "false"; starts collapsed on narrow screens
+ *   joystick      "true" | "false"; thumbstick for free walking, default on touch screens
  *   loading       "lazy" (default, starts when scrolled near) | "eager"
  *
  * Any other light-DOM content (e.g. a server-rendered list of the works) is
@@ -264,11 +265,13 @@ export class ExhibitionTourElement extends HTMLElement {
 
       const mode = this.getAttribute('mode') === 'free' ? 'free' : 'guided';
       const map = this.getAttribute('map');
+      const joystick = this.getAttribute('joystick');
       const tour = new ExhibitionTour(this.stage, {
         mode,
         lightbox: this.getAttribute('lightbox') !== 'false',
         wheel: (this.getAttribute('wheel') as 'always' | 'focus' | 'never' | null) ?? 'focus',
         map: map === 'false' ? false : { collapsed: map === 'collapsed' || matchMedia('(max-width: 560px)').matches },
+        joystick: joystick === null ? undefined : joystick !== 'false',
       });
       this._tour = tour;
       this.applyTouchAction();

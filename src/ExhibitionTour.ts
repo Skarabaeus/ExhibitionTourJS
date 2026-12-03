@@ -10,6 +10,7 @@ import { GuidedTour } from './navigation/GuidedTour';
 import { computeStops, EYE_HEIGHT, yawPitchFromCamera, type Stop } from './navigation/pose';
 import { Lightbox } from './ui/Lightbox';
 import { Minimap, type MinimapArtwork } from './ui/Minimap';
+import { Joystick } from './ui/Joystick';
 
 export type NavigationMode = 'guided' | 'free';
 
@@ -38,6 +39,11 @@ export interface ExhibitionTourOptions {
    * artwork on it to walk there. Default: true.
    */
   map?: boolean | MapOptions;
+  /**
+   * On-screen thumbstick (bottom left) for walking in free mode.
+   * Default: on devices with a touch screen.
+   */
+  joystick?: boolean;
 }
 
 export interface MapOptions {
@@ -129,6 +135,7 @@ export class ExhibitionTour {
   private readonly reducedMotion: boolean;
   private readonly lightbox: Lightbox | null;
   private readonly map: Minimap | null;
+  private readonly joystick: Joystick | null;
   private readonly wheel: 'always' | 'focus' | 'never';
   private disposed = false;
 
@@ -198,6 +205,13 @@ export class ExhibitionTour {
           onLevel: (i) => void this.goToLevel(i),
         })
       : null;
+
+    const joystick = options.joystick ?? window.matchMedia('(any-pointer: coarse)').matches;
+    this.joystick = joystick ? new Joystick(container) : null;
+    if (this.joystick) {
+      this.joystick.onChange = (f, r) => this.free?.setStick(f, r);
+      this.joystick.setVisible(this._mode === 'free');
+    }
 
     this.renderer.setAnimationLoop(this.tick);
   }
@@ -274,6 +288,7 @@ export class ExhibitionTour {
   setMode(mode: NavigationMode) {
     if (mode === this._mode) return;
     this._mode = mode;
+    this.joystick?.setVisible(mode === 'free');
     if (this.guided && this.free) {
       if (mode === 'free') {
         this.guided.enabled = false;
@@ -341,6 +356,7 @@ export class ExhibitionTour {
     canvas.removeEventListener('keydown', this.onKeyDown);
     this.lightbox?.dispose();
     this.map?.dispose();
+    this.joystick?.dispose();
     this.guided?.dispose();
     this.free?.dispose();
     this.clearContent();
@@ -511,6 +527,7 @@ export class ExhibitionTour {
       constrain: (p) => shape.constrain(p, 0.6),
     });
     free.onChange = () => (this.dirty = true);
+    if (this.joystick) free.setStick(...this.joystick.value);
 
     this.guided = guided;
     this.free = free;
