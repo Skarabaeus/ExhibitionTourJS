@@ -71,6 +71,7 @@ cd examples/astro && npm install && npm run dev
     "frame": { "preset": "oak", "profile": "flat", "width": 0.04, "depth": 0.03 },
     "passepartout": { "width": 0.1, "color": "#f8f6f0", "bevel": true },
     "label": { "text": "Painted on site over three mornings." },  // optional wall label, see below
+    "spotlight": false,                        // optional, default true: no ceiling spotlight on this work
     "title": "Harbor at Dawn", "artist": "A. Example", "year": "2024",
     "description": "Plain text. Blank line = new paragraph.",
     "descriptionHtml": "<p>Trusted HTML instead of description</p>",

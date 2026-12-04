@@ -64,6 +64,8 @@ export interface ArtworkInput {
   passepartout?: PassepartoutInput;
   /** Wall label; true uses the exhibition's `labels` settings, false turns it off for this work. */
   label?: boolean | WallLabelInput;
+  /** Ceiling spotlight aimed at the work. Default true; false leaves it in the room's ambient light. */
+  spotlight?: boolean;
   title?: string;
   artist?: string;
   year?: string;
@@ -164,8 +166,9 @@ export interface WallLabel {
   height: number | null;
 }
 
-export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | 'position' | 'height' | 'level' | 'label'> {
+export interface Artwork extends Omit<ArtworkInput, 'frame' | 'passepartout' | 'position' | 'height' | 'level' | 'label' | 'spotlight'> {
   level: string;
+  spotlight: boolean;
   label: WallLabel | null;
   position: number;
   height: number;
@@ -379,6 +382,7 @@ export function normalizeExhibition(input: ExhibitionInput): Exhibition {
       height: positive(a.height, 1.55, `artwork "${a.id}" height`),
       frame: normalizeFrame(a.frame, a.id),
       label: normalizeLabel(a.label, input.labels, a.id),
+      spotlight: a.spotlight ?? true,
       passepartout: normalizePassepartout(a.passepartout, a.id),
       links: (a.links ?? []).map((l, j) => {
         if (!l?.label || !l?.href) throw new Error(`artwork "${a.id}" links[${j}] needs label and href`);

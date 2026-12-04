@@ -441,8 +441,10 @@ export class ExhibitionTour {
         }
       }
 
-      const spot = buildSpotlight(art, placement, level.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
-      this.content.add(spot, spot.target);
+      if (data.spotlight) {
+        const spot = buildSpotlight(art, placement, level.room, i < this.lighting.maxShadowCasters, this.lighting.spotIntensity);
+        this.content.add(spot, spot.target);
+      }
     });
     for (const art of this.artworks) normalizePictureLight(art, this.content);
 
